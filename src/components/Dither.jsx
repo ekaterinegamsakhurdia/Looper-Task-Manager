@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Sparkles } from 'lucide-react'
 import { useData } from '../context/DataContext'
-import LoopCanvas from './LoopCanvas'
-import { OPEN, burst, burstRect, drawGradient, drawLoadingLoop, drawStillBurst, dissolve, fxAllowed, fxOn, infinityBurst, PALETTES, reducedMotion, setFx, themeColors } from '../lib/dither'
+import { burst, burstRect, drawGradient, drawLoadingLoop, drawStillBurst, dissolve, fxAllowed, fxOn, infinityBurst, PALETTES, reducedMotion, setFx, themeColors } from '../lib/dither'
 
 /** Re-runs `draw` whenever the canvas is resized or the theme flips. */
 function useCanvasDraw(draw, deps = []) {
@@ -115,26 +113,8 @@ export function Cover({ kind, renderLogin, onGone }) {
 }
 
 /** Plays the small effects: Delivered, bounces, record months, the logo. Mounted once, inside the app. */
-/** The particle loop that plays over an opening dialog/panel: assembles from scattered dots, then bursts outward. */
-function OpenLoop({ rect, onDone }) {
-  const pointer = useRef({ x: 0, y: 0 })
-  const host = useRef(null)
-  useEffect(() => {
-    const k = window.__fxSlow || 1
-    const t1 = setTimeout(() => host.current?.querySelector('.loop-stage')?.__loop?.scatter?.(), OPEN.assemble * k)
-    const t2 = setTimeout(onDone, (OPEN.assemble + 950) * k)
-    return () => { clearTimeout(t1); clearTimeout(t2) }
-  }, [onDone])
-  return (
-    <div ref={host} className="open-loop" style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}>
-      <LoopCanvas pointer={pointer} open />
-    </div>
-  )
-}
-
 export function FxLayer() {
   const { getOptions, db } = useData()
-  const [opens, setOpens] = useState([])
   const stagesRef = useRef(null)
   stagesRef.current = getOptions('stage', { includeArchived: true })
   const dbRef = useRef(db); dbRef.current = db
@@ -162,10 +142,6 @@ export function FxLayer() {
         })
       } else if (d.type === 'record') {
         later(() => { const el = document.querySelector(d.selector || '.kpi.primary .kpi-value'); if (el) burstRect(el.getBoundingClientRect(), { count: 150, speed: 300, life: 900, drag: 0.93, colors: PALETTES.record }) })
-      } else if (d.type === 'open') {
-        setOpens((o) => [...o, { id: d.id, rect: d.rect }])
-      } else if (d.type === 'open-end') {
-        if (d.early) setOpens((o) => o.filter((x) => x.id !== d.id))
       } else if (d.type === 'logo') {
         const el = document.querySelector('.sidebar .logo-mark')
         if (el) { const r = el.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, { count: 55, speed: 160, life: 650, drag: 0.93, radius: 8, colors: PALETTES.signin }) }
@@ -174,7 +150,7 @@ export function FxLayer() {
     window.addEventListener('looper:fx', on)
     return () => window.removeEventListener('looper:fx', on)
   }, [])
-  return opens.length ? createPortal(opens.map((o) => <OpenLoop key={o.id} rect={o.rect} onDone={() => setOpens((l) => l.filter((x) => x.id !== o.id))} />), document.body) : null
+  return null
 }
 
 /** Turns the effects off / on for this device. */

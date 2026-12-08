@@ -715,10 +715,7 @@ html[data-vt='morph']::view-transition-old(root), html[data-vt='morph']::view-tr
 @media (prefers-reduced-transparency: reduce) { .modal, .drawer, .pop, .toast { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface2); } }
 
 
-/* ══ v4.10 · Opening effect: the particle loop assembles over a dialog / panel, then the content dithers in ═══ */
-.fx-opening { animation: none !important; }                        /* no slide/pop underneath: the loop is the entrance */
-.open-tile { position: fixed; z-index: calc(var(--z-modal) + 1); pointer-events: none; overflow: hidden;
-  background: radial-gradient(90% 90% at 25% 20%, #0b1238, #02040e 70%); box-shadow: 0 18px 50px rgba(2, 4, 14, .45); }
-.open-loop { position: fixed; z-index: calc(var(--z-modal) + 2); pointer-events: none; overflow: hidden; }
-.open-loop .loop-stage { transition: none; opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .open-tile, .open-loop { display: none; } }
+/* ══ v4.10 · Opening effect: a dialog / panel forms out of particle pixels ═══ */
+.fx-opening { animation: none !important; }                        /* no slide/pop underneath: the particles are the entrance */
+.open-particles { position: fixed; z-index: calc(var(--z-modal) + 2); pointer-events: none; image-rendering: pixelated; }
+@media (prefers-reduced-motion: reduce) { .open-particles { display: none; } }

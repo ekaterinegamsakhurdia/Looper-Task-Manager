@@ -170,67 +170,84 @@ export function dissolve(el, { origin, mode = 'radial', duration = 1100, cell = 
 }
 
 // ── Opening a dialog or panel ───────────────────────────────────────────────
-/** Timing of the opening effect (ms): the particle loop assembles, then bursts while the content dithers in through it. */
-export const OPEN = { assemble: 340, reveal: 420 }
+/** How long a dialog / panel takes to form out of particles (ms). */
+export const OPEN_MS = 520
 const CLEAR = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'   // 1×1 transparent: masks the element away completely
-let openSeq = 0
-
 const setMask = (el, url) => { el.style.maskImage = url; el.style.webkitMaskImage = url }
+const hex = (h) => { const n = parseInt(h.slice(1), 16); return ((255 << 24) | ((n & 255) << 16) | (((n >> 8) & 255) << 8) | (n >> 16)) >>> 0 }   // → little-endian ABGR for a Uint32 pixel buffer
 
 /**
- * Hide `el` at once (before it is ever painted), show a dark tile in its place, tell <FxLayer> to play the particle loop over it,
- * then reveal the real element cell by cell from the centre while the tile dithers away. Does nothing when effects are off.
- * Returns a cancel function. Call it from a layout effect so the first paint is already masked.
+ * The element forms out of particles: it is hidden before its first paint (call this from a layout effect), a dithered pixel for every cell
+ * flies in from a short way off and lands on its cell, and each landing reveals that cell of the real element. About half a second, no loop, no burst.
+ * Does nothing when effects are off. Returns a cancel function (also runs on its own at the end).
  */
-export function openReveal(el, { cell = 6 } = {}) {
+export function openReveal(el, { cell = 5 } = {}) {
   if (!el || !fxAllowed() || el.__open) return undefined
   const r = el.getBoundingClientRect()
   if (!r.width || !r.height) return undefined
-  const id = ++openSeq
-  const tile = document.createElement('div')
-  tile.className = 'open-tile'
-  Object.assign(tile.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: getComputedStyle(el).borderRadius })
-  document.body.appendChild(tile)
-  el.classList.add('fx-opening')
+  const PAD = 30                                                   // the overlay reaches past the element so particles can be seen arriving from outside it
+  const cw = Math.ceil(r.width / cell), ch = Math.ceil(r.height / cell), pc = Math.ceil(PAD / cell)
+  const OW = cw + pc * 2, OH = ch + pc * 2
+
+  const cv = document.createElement('canvas'); cv.className = 'open-particles'; cv.width = OW; cv.height = OH
+  Object.assign(cv.style, { left: `${r.left - pc * cell}px`, top: `${r.top - pc * cell}px`, width: `${OW * cell}px`, height: `${OH * cell}px` })
+  document.body.appendChild(cv)
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(OW, OH), buf = new Uint32Array(img.data.buffer)
+
+  const light = document.documentElement.dataset.theme === 'light'
+  const pal = (light ? ['#6a5cff', '#4f46e5', '#2563eb', '#0ea5e9'] : ['#8f6bff', '#5b6cff', '#3b82f6', '#4dc3ff']).map(hex)
+  const flash = light ? hex('#a5b4fc') : hex('#ffffff')
+
+  // one particle per cell, flying to its own cell; the cells nearer the middle (and a dither of noise) land first
+  const n = cw * ch
+  const arrive = new Float32Array(n), sx = new Float32Array(n), sy = new Float32Array(n), col = new Uint32Array(n)
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const i = y * cw + x, d = Math.hypot((x - cw / 2) / cw, (y - ch / 2) / ch) / 0.7071
+    arrive[i] = 0.12 + 0.76 * Math.min(1, 0.55 * d + 0.45 * bayer(x, y) + Math.random() * 0.12)
+    const a = Math.random() * 6.283, dist = (2 + Math.random() * 7)                         // starts 2–9 cells away
+    sx[i] = Math.cos(a) * dist; sy[i] = Math.sin(a) * dist
+    col[i] = bayer(x, y) < 0.34 ? pal[Math.floor(Math.random() * pal.length)] : 0         // only about a third of the cells carry a visible particle: sparse, not a wall of noise
+  }
+
   const s = el.style
+  el.classList.add('fx-opening')
   s.maskSize = '100% 100%'; s.webkitMaskSize = '100% 100%'; s.maskRepeat = 'no-repeat'; s.webkitMaskRepeat = 'no-repeat'; s.imageRendering = 'pixelated'
   setMask(el, `url(${CLEAR})`)
-  const rect = { left: r.left, top: r.top, width: r.width, height: r.height }
-  let raf = 0, timer = 0, done = false, started = false
+  const mc = document.createElement('canvas'); mc.width = cw; mc.height = ch
+  const mx = mc.getContext('2d'), mimg = mx.createImageData(cw, ch)
+
+  let raf = 0, done = false
   const finish = () => {
     if (done) return
     done = true
-    cancelAnimationFrame(raf); clearTimeout(timer)
+    cancelAnimationFrame(raf)
     setMask(el, ''); s.maskSize = ''; s.webkitMaskSize = ''; s.maskRepeat = ''; s.webkitMaskRepeat = ''; s.imageRendering = ''
-    el.classList.remove('fx-opening'); tile.remove(); delete el.__open
-    emitFx('open-end', { id, early: !started })
+    el.classList.remove('fx-opening'); cv.remove(); delete el.__open
   }
   el.__open = finish
-  emitFx('open', { id, rect })
 
-  const cw = Math.ceil(r.width / cell), ch = Math.ceil(r.height / cell)
-  const mk = () => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d'); return { c, x, img: x.createImageData(cw, ch) } }
-  const real = mk(), back = mk()
-  const far = Math.hypot(cw / 2, ch / 2)
-  timer = setTimeout(() => {
-    started = true
-    const t0 = performance.now()
-    const step = (now) => {
-      const t = Math.min(1, (now - t0) / (OPEN.reveal * slow())), e = t * t * (3 - 2 * t)
-      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
-        const shown = e * 1.4 > Math.hypot(x - cw / 2, y - ch / 2) / far + bayer(x, y) * 0.28
-        const i = (y * cw + x) * 4
-        real.img.data[i] = real.img.data[i + 1] = real.img.data[i + 2] = 255; real.img.data[i + 3] = shown ? 255 : 0
-        back.img.data[i] = back.img.data[i + 1] = back.img.data[i + 2] = 255; back.img.data[i + 3] = shown ? 0 : 255
+  const t0 = performance.now()
+  const step = (now) => {
+    const t = Math.min(1, (now - t0) / (OPEN_MS * slow()))
+    buf.fill(0)
+    for (let i = 0; i < n; i++) {
+      const x = i % cw, y = (i / cw) | 0, a = arrive[i], shown = t >= a
+      const o = i * 4
+      mimg.data[o] = mimg.data[o + 1] = mimg.data[o + 2] = 255; mimg.data[o + 3] = shown ? 255 : 0
+      if (!col[i]) continue
+      if (shown) {
+        if (t - a < 0.05) buf[(y + pc) * OW + x + pc] = flash                    // a bright pixel as each one lands
+      } else {
+        const p = t / a, k = (1 - p) * (1 - p) * (1 - p)                        // fast at first, settling onto the cell
+        const px = Math.round(x + pc + sx[i] * k), py = Math.round(y + pc + sy[i] * k)
+        if (px >= 0 && py >= 0 && px < OW && py < OH && (p * 1.15 > bayer(x, y) * 0.6 || p > 0.5)) buf[py * OW + px] = col[i]
       }
-      real.x.putImageData(real.img, 0, 0); back.x.putImageData(back.img, 0, 0)
-      setMask(el, `url(${real.c.toDataURL()})`)
-      const bu = `url(${back.c.toDataURL()})`
-      tile.style.maskImage = bu; tile.style.webkitMaskImage = bu; tile.style.maskSize = '100% 100%'; tile.style.webkitMaskSize = '100% 100%'; tile.style.imageRendering = 'pixelated'
-      if (t < 1) raf = requestAnimationFrame(step); else finish()
     }
-    raf = requestAnimationFrame(step)
-  }, OPEN.assemble * slow())
+    ctx.putImageData(img, 0, 0); mx.putImageData(mimg, 0, 0)
+    setMask(el, `url(${mc.toDataURL()})`)
+    if (t < 1) raf = requestAnimationFrame(step); else finish()
+  }
+  raf = requestAnimationFrame(step)
   return finish
 }
 

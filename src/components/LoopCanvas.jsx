@@ -75,16 +75,13 @@ const LX = -0.5, LY = 0.6, LZ = 0.7, LL = Math.hypot(LX, LY, LZ)
 const L = [LX / LL, LY / LL, LZ / LL]
 const Hh = (() => { const x = L[0], y = L[1], z = L[2] + 1, l = Math.hypot(x, y, z); return [x / l, y / l, z / l] })()
 
-export default function LoopCanvas({ pointer, still, mini = false, open = false }) {
+export default function LoopCanvas({ pointer, still, mini = false }) {
   const host = useRef(null)
 
   useEffect(() => {
     // full size: one canvas cell = 3 CSS px, ~30,000 particles, 380 dust specks. mini (empty states): 2 px cells, ~6,000 particles, no dust, a tighter cursor radius.
-    // open (dialogs and panels opening): 3 px cells, ~15,000 particles, no dust, no cursor. Every particle starts scattered and a stiff spring pulls the loop together;
-    // el.__loop.scatter() then flings it outward again.
-    const small = mini || open
-    const PX = mini ? 2 : 3, U = mini ? 380 : open ? 640 : 900, V = mini ? 16 : open ? 24 : 34, N = U * V, DUST = small ? 0 : 380
-    const RADIUS = mini ? 24 : 46, SPR = open ? 85 : SPRING, VMAX = open ? 1100 : MAXV
+    const PX = mini ? 2 : 3, U = mini ? 380 : 900, V = mini ? 16 : 34, N = U * V, DUST = mini ? 0 : 380
+    const RADIUS = mini ? 24 : 46
     const el = host.current
     const cv = document.createElement('canvas')
     cv.className = 'loop-canvas'
@@ -110,9 +107,9 @@ export default function LoopCanvas({ pointer, still, mini = false, open = false 
       img = ctx.createImageData(W, H); buf = new Uint32Array(img.data.buffer); zbuf = new Float32Array(W * H)
       wide = w >= 900
       const aspect = w / h
-      D = small ? Math.max(11.5, (open ? 8.8 : 7.6) / (2 * Math.tan(FOV / 2) * aspect)) : Math.max(wide ? 13.8 : 13, (wide ? 7.4 : 8.2) / (2 * Math.tan(FOV / 2) * (wide ? aspect : Math.min(aspect, 0.5))))
+      D = mini ? Math.max(11.5, 7.6 / (2 * Math.tan(FOV / 2) * aspect)) : Math.max(wide ? 13.8 : 13, (wide ? 7.4 : 8.2) / (2 * Math.tan(FOV / 2) * (wide ? aspect : Math.min(aspect, 0.5))))
       f = (H / 2) / Math.tan(FOV / 2)
-      if (small) { cxC = W * 0.5; cyC = H * 0.5 }
+      if (mini) { cxC = W * 0.5; cyC = H * 0.5 }
       else { cxC = W * (wide ? 0.33 : 0.5); cyC = H * (wide ? 0.43 : 0.16) }           // loop sits left on wide screens (the form is right), high and smaller on phones (wordmark, then the card, below it)
       seedDust()
       if (still) draw(0, 0.016)
@@ -133,10 +130,7 @@ export default function LoopCanvas({ pointer, still, mini = false, open = false 
       }
       for (let i = 0; i < DUST; i++) { const a = Math.random() * 6.28, sp = 40 + Math.random() * 260; dust.vx[i] = Math.cos(a) * sp; dust.vy[i] = Math.sin(a) * sp }
     }
-    if (open) {
-      for (let i = 0; i < N; i++) { const a = Math.random() * 6.283, d = 70 + Math.random() * 190; ox[i] = Math.cos(a) * d; oy[i] = Math.sin(a) * d }
-    }
-    if (!still && !open) {
+    if (!still) {
       window.addEventListener('pointermove', onMove, { passive: true })
       window.addEventListener('touchmove', onMove, { passive: true })
       window.addEventListener('touchend', off); window.addEventListener('blur', off)
@@ -152,7 +146,7 @@ export default function LoopCanvas({ pointer, still, mini = false, open = false 
       const M = euler(-0.3 + sm.y * 0.45 + bob, -0.5 + sway + sm.x * 0.75, 0.62 + sm.x * 0.1)
       buf.fill(0); zbuf.fill(-1e9)
       const k60 = dt * 60, damp = Math.pow(DAMP, k60), free = scattered && performance.now() < scatterUntil
-      const spring = free ? 0 : SPR, R2 = RADIUS * RADIUS
+      const spring = free ? 0 : SPRING, R2 = RADIUS * RADIUS
       const ca = cur.active && !still
 
       for (let i = 0; i < N; i++) {
@@ -173,7 +167,7 @@ export default function LoopCanvas({ pointer, still, mini = false, open = false 
           }
         }
         vx[i] = (vx[i] + ax * dt) * damp; vy[i] = (vy[i] + ay * dt) * damp
-        const sp = Math.hypot(vx[i], vy[i]); if (sp > VMAX && !free) { vx[i] *= VMAX / sp; vy[i] *= VMAX / sp }
+        const sp = Math.hypot(vx[i], vy[i]); if (sp > MAXV && !free) { vx[i] *= MAXV / sp; vy[i] *= MAXV / sp }
         ox[i] += vx[i] * dt; oy[i] += vy[i] * dt
 
         const nX = M[0] * R.nx[i] + M[1] * R.ny[i] + M[2] * R.nz[i]
@@ -216,7 +210,7 @@ export default function LoopCanvas({ pointer, still, mini = false, open = false 
     }
 
     // test hook: how far (in cells) the particles are, on average, from home
-    el.__loop = { scatter: onScatter, displacement: () => { let s = 0; for (let i = 0; i < N; i += 7) s += Math.hypot(ox[i], oy[i]); return s / (N / 7) }, cells: () => [W, H] }
+    el.__loop = { displacement: () => { let s = 0; for (let i = 0; i < N; i += 7) s += Math.hypot(ox[i], oy[i]); return s / (N / 7) }, cells: () => [W, H] }
 
     const ro = new ResizeObserver(resize); ro.observe(el); resize()
     let raf = 0, visible = true
@@ -234,7 +228,7 @@ export default function LoopCanvas({ pointer, still, mini = false, open = false 
       window.removeEventListener('looper:loop-scatter', onScatter)
       cv.remove(); delete el.__loop
     }
-  }, [pointer, still, mini, open])
+  }, [pointer, still, mini])
 
   return <div className="loop-stage" ref={host} aria-hidden="true" />
 }
