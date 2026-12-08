@@ -1,10 +1,16 @@
-# Looper Tasks (v4)
+# Looper Tasks (v4.6)
 
 Internal task manager for Looper Agency: React 18 + Vite + Supabase.
-**Clients → Tasks → (forwarded to) Ad campaigns.** Briefs no longer exist: the brief is the task's *Brief* field.
+**Clients → Tasks → (forwarded to) Ad campaigns.** Briefs no longer exist: the brief is the task itself, opened as a half-page panel.
 
 ## What's in it
 - **Tasks**: one record type. Table, board, saved views. Each task belongs to a client; its brief, notes, files/links, bounces and comments all live on the task.
+- **Two deadlines, both required**: *Internal deadline* (when the team is done) and *Client deadline* (what was promised). The internal one can't be after the client one; picking the client deadline suggests the internal one a day earlier. Overdue checks both.
+- **Several assignees**: pick as many people as needed. Each person is notified the moment they are added (at creation or later). You are not notified about your own action; the screen tells you who was.
+- **"Mine" includes what you created**: *My Tasks*, *My Clients* and *My Campaigns* show records you are assigned to / own **or created**, even if you never assigned anyone.
+- **Brief panel**: click a task and its brief opens on the **left half** of the page (the list/board narrows into the right half). Properties on top, then the **skeleton** of the task's type, a free *Details* box and links, then files, bounces and comments. Esc closes it.
+- **Skeletons per task type**: Customize → Options → Task types → *Skeleton* (developers; also *Edit skeleton* inside any brief). A skeleton is a list of sections (long text, one line, links, checklist, each with an optional hint). All tasks of one type share it; each task keeps its own answers. Changing the skeleton updates every task of the type; answers to a deleted section are kept but hidden.
+- **Morphing navigation** across the site (View Transitions API): the new-task window grows out of its button, cards/rows open into the brief panel, and page, tab and view switches cross-fade smoothly. Browsers without support, and people who prefer reduced motion, just get instant changes.
 - **Forward to ad campaign**: in a task, pick one of that client's campaigns and press *Forward*. The task moves to the "forward stage" (default *Delivered*) and shows up under **Ready to post** in the campaign, with brief, notes, files, revision history and comments.
 - **Inbox**: per-person notifications for `@username` mentions in comments, new assignments, comments on your tasks, bounces and forwards. Notifications appear **only** in the Inbox (plus an unread badge); nothing is emailed.
 - **Department boards**: sidebar → *Department boards* → Design / Production / DM / Copy… (one entry per department option). Each is a board of just that department's tasks.
@@ -13,10 +19,10 @@ Internal task manager for Looper Agency: React 18 + Vite + Supabase.
 
 ## Look & feel (v4.3)
 
-Light and dark themes, self-hosted fonts and a token-based stylesheet. People switch theme with the three-way toggle in the sidebar (Light / Match system / Dark); the choice is remembered per device. Developers can see every token in **Customize → Style guide**. How it is built and the rules for future changes: see [`DESIGN.md`](DESIGN.md).
+Light and dark themes, self-hosted fonts and a token-based stylesheet. People switch theme with the three-way toggle in the sidebar (Light / Match system / Dark); the choice is remembered per device. Developers can see every token in **Customize → Style guide**. The sign-in and registration pages are a separate full-screen scene (gradient, prism light, a 3D loop with pointer parallax). How it is built and the rules for future changes: see [`DESIGN.md`](DESIGN.md).
 
 ## Setup (in this order)
-1. Supabase → SQL Editor. **Clean install for real use: run `supabase/00_fresh_install.sql` once** (schema + options, no test data, sign-in already required). For a test playground instead: `01_schema.sql` → `02_defaults.sql` → `03_test_data.sql`. Already have a v4 database? Run just `06_invites.sql` (keeps your data and logins).
+1. Supabase → SQL Editor. **Clean install for real use: run `supabase/00_fresh_install.sql` once** (schema + options, no test data, sign-in already required). For a test playground instead: `01_schema.sql` → `02_defaults.sql` → `03_test_data.sql`. Already have a v4 database? Run `06_invites.sql` if you haven't (invitations), then **`07_deadlines_briefs.sql`** for v4.6 (keeps your data and logins; fills missing deadlines — internal = client minus 2 days — adds skeletons and updates the My/Overdue views). Both are safe to run twice.
    Last query of 03 should return **11 / 16 / 23 / 87** (people / clients / campaigns / tasks). Skip 03 for real use.
    ⚠ `01_schema.sql` **deletes all app data** (tasks, clients, comments, notifications…) before recreating it. It never touches `auth.users`. Don't re-run it on real data. Skip `03` for a clean start.
 2. `.env`: copy `.env.example`, paste your anon public key (the URL is prefilled).
@@ -42,9 +48,11 @@ Light and dark themes, self-hosted fonts and a token-based stylesheet. People sw
 - Inactive people stop receiving notifications and vanish from pickers; their history stays.
 - Because of the invitation gate, **Supabase Dashboard → Authentication → Add user / Invite user is blocked on purpose**. Invite people from the Team tab. If your *developer* login doesn't exist yet: run `insert into workspace_settings(key,value) values ('allow_developer_signup','true'::jsonb) on conflict (key) do update set value='true'::jsonb;`, create it once from the Dashboard (Authentication → Add user), then run the same statement with `'false'`.
 
-## Test mode vs required sign-in
-- **Default = open test mode**: no login needed, anyone can read and edit; a *Viewing as* picker in the sidebar chooses who you are (drives Inbox and "My tasks").
-- **Customize → Workspace → Access → Require sign-in** closes it: only signed-in, active team members can read or write anything; *Viewing as* disappears, because you are whoever you signed in as. Turn it on once everybody has a login. A signed-in email that isn't on the team list gets a "No access yet" page.
+## Sign-in first, then your own dashboard
+- **The landing page is always the sign-in page.** Nothing from the app is shown until someone signs in; a signed-in email that isn't on the team list gets a "No access yet" page.
+- **After signing in each person lands on their own dashboard**: developers → Tasks; roles with the *Can open Reports* flag (Delivery Manager) → Reports; everyone else → the board of their own department (Design, Production, DM, Copy…), or Tasks if they have none. Reloading keeps the page you were on; signing out forgets it.
+- Developers can still use *Viewing as* (sidebar) to see the app as a colleague; other people are locked to their own account.
+- **Customize → Workspace → Access → Lock the database** is the second lock: while it is off (test mode) the database still answers visitors who aren't signed in, so anyone who knows the project key could read the data. Turn it on once everybody has a login; `00_fresh_install.sql` already has it on.
 
 ## What is enforced where
 | Rule | Where |
@@ -65,7 +73,7 @@ So an Advertiser or Designer can't *see* the Reports page, but the database does
 - Reports count **bounces on the day they were logged** and deliveries on `delivered_at` (viewer's local day).
 - Mentions: type `@` in a comment, pick a person (↑ ↓ Enter). Usernames come from the first name (`nino`, `mariam.j`) and can be edited in Team.
 - Renaming or deleting an option (stage, department…) updates tasks automatically, including the bounce/forward stage settings.
-- `npm run gen:defaults` regenerates `02_defaults.sql` from `src/config/`; `npm run gen:testdata` regenerates `03_test_data.sql`; `npm test` runs the filter and report tests.
+- `npm run gen:defaults` regenerates `02_defaults.sql` from `src/config/`; `npm run gen:testdata` regenerates `03_test_data.sql`; `node scripts/build-sql.mjs` rebuilds `00_fresh_install.sql`, `02`, `03` and `07` together; `npm test` runs the filter and report tests.
 
 ## Hosting on Render (free static site)
 The app is a static site; Supabase is the backend. No server settings or URL rewrites are needed.

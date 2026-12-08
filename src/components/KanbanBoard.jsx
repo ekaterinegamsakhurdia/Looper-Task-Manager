@@ -6,7 +6,7 @@ import { PropertyValue } from './Property'
 
 function Card({ row, titleProp, cardProps, onOpen, onDragStart }) {
   return (
-    <div className={`kcard${row._complete ? ' complete' : ''}`} draggable onDragStart={(e) => onDragStart(e, row.id)} onClick={() => onOpen(row)}>
+    <div className={`kcard${row._complete ? ' complete' : ''}`} data-row-id={row.id} draggable onDragStart={(e) => onDragStart(e, row.id)} onClick={() => onOpen(row)}>
       <div className="kcard-title">{row[titleProp.key] || 'Untitled'}</div>
       <div className="kcard-props">
         {cardProps.map((p) => {

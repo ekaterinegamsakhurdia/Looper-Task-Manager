@@ -1,5 +1,5 @@
 -- ══════════════════════════════════════════════════════════════════════════
--- Looper Tasks v4 — FRESH INSTALL (one script, no test data)
+-- Looper Tasks — FRESH INSTALL (one script, no test data)
 -- Paste all of this into Supabase → SQL Editor → Run.
 -- It deletes the app's own tables (employees, clients, tasks, …) and recreates them empty, with all
 -- dropdown options, views and settings loaded. It never touches Supabase logins (auth.users).
@@ -14,6 +14,7 @@
 --   02_defaults.sql → default options / views / developer   (generated from brand.js)
 --   03_test_data.sql → synthetic employees, clients, tasks  (optional, delete later)
 --   06_invites.sql  → only for databases created before invitations existed (01 already contains it)
+--   07_deadlines_briefs.sql → only for databases created before v4.6 (two deadlines, task skeletons, "mine" views)
 --
 -- v4: briefs are merged into tasks; notifications inbox; roles + accounts; delivery
 -- reports. Re-running this file RESETS all app data (test data only!) — it never
@@ -29,7 +30,7 @@ DROP TYPE IF EXISTS task_stage, task_priority, department, bounce_type, client_t
 DROP FUNCTION IF EXISTS is_developer(), option_refs(text), option_usage(text, text),
   rename_option(text, text, text), delete_option(text, text, text), touch_updated_at(),
   is_signed_in(), is_open(), is_member(), my_employee_id(), notify_employees(uuid[], uuid, text, uuid, text, jsonb),
-  trg_tasks_before(), trg_tasks_after(), trg_comments_after(), trg_revision_after(), trg_employee_username() CASCADE;
+  trg_fill_created_by(), trg_tasks_before(), trg_tasks_after(), trg_comments_after(), trg_revision_after(), trg_employee_username() CASCADE;
 
 -- ── Core tables ─────────────────────────────────────────────────────────────
 -- Stage / priority / department / status columns are plain TEXT on purpose: the
@@ -61,6 +62,7 @@ CREATE TABLE clients (
   am_owner_id  uuid REFERENCES employees(id) ON DELETE SET NULL,
   notes        text,
   custom       jsonb NOT NULL DEFAULT '{}',
+  created_by   uuid REFERENCES employees(id) ON DELETE SET NULL,
   created_at   timestamptz NOT NULL DEFAULT now(),
   updated_at   timestamptz NOT NULL DEFAULT now()
 );
@@ -80,6 +82,7 @@ CREATE TABLE ad_campaigns (
   last_reported  date,
   notes          text,
   custom         jsonb NOT NULL DEFAULT '{}',
+  created_by     uuid REFERENCES employees(id) ON DELETE SET NULL,
   created_at     timestamptz NOT NULL DEFAULT now(),
   updated_at     timestamptz NOT NULL DEFAULT now()
 );
@@ -96,8 +99,10 @@ CREATE TABLE tasks (
   department      text,
   task_type       text,
   assigned_to     uuid[] NOT NULL DEFAULT '{}',
-  deadline        date,
-  description     text,                 -- the brief: what to make
+  deadline        date NOT NULL,        -- CLIENT (external) deadline — what we promised the client
+  internal_deadline date NOT NULL,      -- INTERNAL deadline — when the team must be done (normally earlier)
+  description     text,                 -- free-form details under the brief
+  brief_data      jsonb NOT NULL DEFAULT '{}',   -- answers to the task type's skeleton, keyed by section id
   notes           text,
   bounce_internal boolean NOT NULL DEFAULT false,
   bounce_client   boolean NOT NULL DEFAULT false,
@@ -365,6 +370,17 @@ BEGIN
 END $$;
 CREATE TRIGGER trg_username BEFORE INSERT OR UPDATE OF username ON employees
   FOR EACH ROW EXECUTE FUNCTION trg_employee_username();
+
+-- ── Whoever creates a record owns it: fill created_by from the signed-in person when the app didn't ──
+CREATE FUNCTION trg_fill_created_by() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NEW.created_by IS NULL THEN NEW.created_by := my_employee_id(); END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trg_created_by BEFORE INSERT ON clients      FOR EACH ROW EXECUTE FUNCTION trg_fill_created_by();
+CREATE TRIGGER trg_created_by BEFORE INSERT ON ad_campaigns FOR EACH ROW EXECUTE FUNCTION trg_fill_created_by();
+CREATE TRIGGER trg_created_by BEFORE INSERT ON tasks        FOR EACH ROW EXECUTE FUNCTION trg_fill_created_by();
 
 -- ── Task rules: delivery stamp, forwarding stamp, campaign ↔ client check ───
 CREATE FUNCTION trg_tasks_before() RETURNS trigger
@@ -638,7 +654,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE
   employees, clients, ad_campaigns, tasks, task_comments, revision_log, notifications,
   config_options, saved_views, custom_properties, workspace_settings;
 
--- ─── defaults (options, views, settings) ───
+
 -- ── Defaults (generated from src/config/brand.js + defaultViews.js) ──
 
 INSERT INTO config_options (kind, value, color, sort_order, meta) VALUES
@@ -662,15 +678,15 @@ INSERT INTO config_options (kind, value, color, sort_order, meta) VALUES
   ('department', 'Production', '#34D399', 1, '{}'::jsonb),
   ('department', 'DM', '#60A5FA', 2, '{}'::jsonb),
   ('department', 'Copy', '#F472B6', 3, '{}'::jsonb),
-  ('task_type', 'Video', '#3B82F6', 0, '{"video":true}'::jsonb),
-  ('task_type', 'Post/Design', '#8B5CF6', 1, '{"post":true}'::jsonb),
-  ('task_type', 'Story', '#EC4899', 2, '{"post":true}'::jsonb),
-  ('task_type', 'Reel', '#F97316', 3, '{"video":true}'::jsonb),
-  ('task_type', 'Animation', '#6366F1', 4, '{"video":true}'::jsonb),
-  ('task_type', 'Copy', '#F472B6', 5, '{}'::jsonb),
-  ('task_type', 'Photo', '#06B6D4', 6, '{}'::jsonb),
-  ('task_type', 'OOH', '#EAB308', 7, '{}'::jsonb),
-  ('task_type', 'Print', '#94A3B8', 8, '{}'::jsonb),
+  ('task_type', 'Video', '#3B82F6', 0, '{"video":true,"skeleton":[{"id":"objective","label":"Objective","kind":"text","hint":"What should this video achieve?"},{"id":"concept","label":"Concept and script","kind":"text","hint":"Idea, storyline, voice-over or on-screen text."},{"id":"format","label":"Length and format","kind":"line","hint":"e.g. 30 s · 9:16 and 16:9"},{"id":"footage","label":"Footage and assets","kind":"links","hint":"Drive folders, logos, brand book."},{"id":"refs","label":"References","kind":"links","hint":"Videos we want it to feel like."},{"id":"deliver","label":"Deliverables","kind":"checklist","hint":"Tick off what must be in the final handover."}]}'::jsonb),
+  ('task_type', 'Post/Design', '#8B5CF6', 1, '{"post":true,"skeleton":[{"id":"objective","label":"Objective","kind":"text","hint":"What should this post achieve?"},{"id":"message","label":"Key message and copy on the design","kind":"text","hint":"Exact wording, in the right language."},{"id":"format","label":"Sizes and formats","kind":"line","hint":"e.g. 1080×1350 feed · 1080×1920 story"},{"id":"assets","label":"Assets and references","kind":"links","hint":"Logos, product photos, inspiration."},{"id":"must","label":"Must include","kind":"checklist","hint":"Logo, call to action, legal line…"}]}'::jsonb),
+  ('task_type', 'Story', '#EC4899', 2, '{"post":true,"skeleton":[{"id":"objective","label":"Objective","kind":"text","hint":"What should this post achieve?"},{"id":"message","label":"Key message and copy on the design","kind":"text","hint":"Exact wording, in the right language."},{"id":"format","label":"Sizes and formats","kind":"line","hint":"e.g. 1080×1350 feed · 1080×1920 story"},{"id":"assets","label":"Assets and references","kind":"links","hint":"Logos, product photos, inspiration."},{"id":"must","label":"Must include","kind":"checklist","hint":"Logo, call to action, legal line…"}]}'::jsonb),
+  ('task_type', 'Reel', '#F97316', 3, '{"video":true,"skeleton":[{"id":"objective","label":"Objective","kind":"text","hint":"What should this video achieve?"},{"id":"concept","label":"Concept and script","kind":"text","hint":"Idea, storyline, voice-over or on-screen text."},{"id":"format","label":"Length and format","kind":"line","hint":"e.g. 30 s · 9:16 and 16:9"},{"id":"footage","label":"Footage and assets","kind":"links","hint":"Drive folders, logos, brand book."},{"id":"refs","label":"References","kind":"links","hint":"Videos we want it to feel like."},{"id":"deliver","label":"Deliverables","kind":"checklist","hint":"Tick off what must be in the final handover."}]}'::jsonb),
+  ('task_type', 'Animation', '#6366F1', 4, '{"video":true,"skeleton":[{"id":"objective","label":"Objective","kind":"text","hint":"What should this video achieve?"},{"id":"concept","label":"Concept and script","kind":"text","hint":"Idea, storyline, voice-over or on-screen text."},{"id":"format","label":"Length and format","kind":"line","hint":"e.g. 30 s · 9:16 and 16:9"},{"id":"footage","label":"Footage and assets","kind":"links","hint":"Drive folders, logos, brand book."},{"id":"refs","label":"References","kind":"links","hint":"Videos we want it to feel like."},{"id":"deliver","label":"Deliverables","kind":"checklist","hint":"Tick off what must be in the final handover."}]}'::jsonb),
+  ('task_type', 'Copy', '#F472B6', 5, '{"skeleton":[{"id":"goal","label":"Goal and audience","kind":"text","hint":"Who reads this and what should they do?"},{"id":"tone","label":"Tone of voice","kind":"line","hint":"e.g. warm, confident, no slang"},{"id":"language","label":"Language and length","kind":"line","hint":"e.g. Georgian · 3 headlines + 1 caption"},{"id":"refs","label":"References","kind":"links","hint":"Past copy, competitor examples, brand guidelines."}]}'::jsonb),
+  ('task_type', 'Photo', '#06B6D4', 6, '{"skeleton":[{"id":"goal","label":"Purpose of the shoot","kind":"text","hint":"What do we need to walk away with?"},{"id":"where","label":"Location, date and time","kind":"line","hint":""},{"id":"shots","label":"Shot list","kind":"checklist","hint":"One line per shot."},{"id":"refs","label":"Moodboard and references","kind":"links","hint":""}]}'::jsonb),
+  ('task_type', 'OOH', '#EAB308', 7, '{"skeleton":[{"id":"goal","label":"What is needed","kind":"text","hint":""},{"id":"refs","label":"References and files","kind":"links","hint":""}]}'::jsonb),
+  ('task_type', 'Print', '#94A3B8', 8, '{"skeleton":[{"id":"goal","label":"What is needed","kind":"text","hint":""},{"id":"refs","label":"References and files","kind":"links","hint":""}]}'::jsonb),
   ('role', 'Delivery Manager', '#10B981', 0, '{"reports":true}'::jsonb),
   ('role', 'Account Manager', '#3B82F6', 1, '{}'::jsonb),
   ('role', 'Designer', '#A78BFA', 2, '{}'::jsonb),
@@ -719,21 +735,22 @@ INSERT INTO app_admins (email) VALUES
   ('ekagamsakhurdia0325@gmail.com');
 
 INSERT INTO saved_views (page, name, config, sort_order) VALUES
-  ('tasks', 'Board', '{"layout":"board","groupBy":"stage","filter":{"op":"and","rules":[]},"sort":[],"cardProps":["priority","client_id","assigned_to","deadline"]}'::jsonb, 0),
-  ('tasks', 'My Tasks', '{"layout":"table","filter":{"op":"and","rules":[{"prop":"assigned_to","op":"contains","value":"__me__"}]},"sort":[{"prop":"deadline","dir":"asc"}],"columns":["title","stage","priority","client_id","campaign_id","deadline"]}'::jsonb, 1),
+  ('tasks', 'Board', '{"layout":"board","groupBy":"stage","filter":{"op":"and","rules":[]},"sort":[],"cardProps":["priority","client_id","assigned_to","internal_deadline","deadline"]}'::jsonb, 0),
+  ('tasks', 'My Tasks', '{"layout":"table","filter":{"op":"and","rules":[{"group":{"op":"or","rules":[{"prop":"assigned_to","op":"contains","value":"__me__"},{"prop":"created_by","op":"is","value":"__me__"}]}}]},"sort":[{"prop":"internal_deadline","dir":"asc"}],"columns":["title","stage","priority","client_id","campaign_id","internal_deadline","deadline"]}'::jsonb, 1),
   ('tasks', 'All Tasks', '{"layout":"table","filter":{"op":"and","rules":[]},"sort":[{"prop":"priority","dir":"asc"}]}'::jsonb, 2),
-  ('tasks', 'Overdue', '{"layout":"table","filter":{"op":"and","rules":[{"prop":"deadline","op":"overdue"},{"prop":"stage","op":"none_of","value":["Approved","Delivered","Archive"]}]},"sort":[{"prop":"deadline","dir":"asc"}],"columns":["title","stage","priority","assigned_to","client_id","deadline"]}'::jsonb, 3),
-  ('tasks', 'By Department', '{"layout":"board","groupBy":"department","filter":{"op":"and","rules":[]},"sort":[],"cardProps":["stage","priority","client_id","deadline"]}'::jsonb, 4),
+  ('tasks', 'Overdue', '{"layout":"table","filter":{"op":"and","rules":[{"group":{"op":"or","rules":[{"prop":"internal_deadline","op":"overdue"},{"prop":"deadline","op":"overdue"}]}},{"prop":"stage","op":"none_of","value":["Approved","Delivered","Archive"]}]},"sort":[{"prop":"internal_deadline","dir":"asc"}],"columns":["title","stage","priority","assigned_to","client_id","internal_deadline","deadline"]}'::jsonb, 3),
+  ('tasks', 'By Department', '{"layout":"board","groupBy":"department","filter":{"op":"and","rules":[]},"sort":[],"cardProps":["stage","priority","client_id","internal_deadline","deadline"]}'::jsonb, 4),
   ('tasks', 'Forwarded to campaigns', '{"layout":"table","filter":{"op":"and","rules":[{"prop":"campaign_id","op":"not_empty"}]},"sort":[{"prop":"forwarded_at","dir":"desc"}],"columns":["title","client_id","campaign_id","task_type","stage","forwarded_at","delivered_at"]}'::jsonb, 5),
   ('clients', 'All Clients', '{"layout":"table","filter":{"op":"and","rules":[]},"sort":[{"prop":"name","dir":"asc"}]}'::jsonb, 0),
-  ('clients', 'My Clients', '{"layout":"table","filter":{"op":"and","rules":[{"prop":"am_owner_id","op":"is","value":"__me__"}]},"sort":[{"prop":"name","dir":"asc"}]}'::jsonb, 1),
+  ('clients', 'My Clients', '{"layout":"table","filter":{"op":"or","rules":[{"prop":"am_owner_id","op":"is","value":"__me__"},{"prop":"created_by","op":"is","value":"__me__"}]},"sort":[{"prop":"name","dir":"asc"}]}'::jsonb, 1),
   ('clients', 'Active', '{"layout":"table","filter":{"op":"and","rules":[{"prop":"status","op":"is","value":"Active"}]},"sort":[{"prop":"name","dir":"asc"}]}'::jsonb, 2),
   ('clients', 'By Tier', '{"layout":"board","groupBy":"tier","filter":{"op":"and","rules":[]},"sort":[],"cardProps":["am_owner_id","industry","platforms"]}'::jsonb, 3),
   ('campaigns', 'Table', '{"layout":"table","groupBy":"client_id","filter":{"op":"and","rules":[]},"sort":[{"prop":"start_date","dir":"desc"}]}'::jsonb, 0),
   ('campaigns', 'Board', '{"layout":"board","groupBy":"status","filter":{"op":"and","rules":[]},"sort":[],"cardProps":["client_id","advertiser_ids","start_date","report_state"]}'::jsonb, 1),
-  ('campaigns', 'My Campaigns', '{"layout":"table","groupBy":"client_id","filter":{"op":"or","rules":[{"prop":"am_owner_ids","op":"contains","value":"__me__"},{"prop":"advertiser_ids","op":"contains","value":"__me__"}]},"sort":[{"prop":"start_date","dir":"desc"}]}'::jsonb, 2),
+  ('campaigns', 'My Campaigns', '{"layout":"table","groupBy":"client_id","filter":{"op":"or","rules":[{"prop":"am_owner_ids","op":"contains","value":"__me__"},{"prop":"advertiser_ids","op":"contains","value":"__me__"},{"prop":"created_by","op":"is","value":"__me__"}]},"sort":[{"prop":"start_date","dir":"desc"}]}'::jsonb, 2),
   ('campaigns', 'Report Due', '{"layout":"table","filter":{"op":"and","rules":[{"prop":"report_state","op":"is","value":"Report due"}]},"sort":[{"prop":"last_reported","dir":"asc"}]}'::jsonb, 3),
   ('campaigns', 'Finished Campaigns', '{"layout":"table","filter":{"op":"and","rules":[{"prop":"status","op":"is","value":"Finished"}]},"sort":[{"prop":"end_date","dir":"desc"}]}'::jsonb, 4);
+
 
 -- ─── go-live: sign-in required from the start (nobody sees anything without a login) ───
 UPDATE workspace_settings SET value = 'true'::jsonb WHERE key = 'require_login';

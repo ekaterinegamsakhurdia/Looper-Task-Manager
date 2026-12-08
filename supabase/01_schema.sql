@@ -6,6 +6,7 @@
 --   02_defaults.sql → default options / views / developer   (generated from brand.js)
 --   03_test_data.sql → synthetic employees, clients, tasks  (optional, delete later)
 --   06_invites.sql  → only for databases created before invitations existed (01 already contains it)
+--   07_deadlines_briefs.sql → only for databases created before v4.6 (two deadlines, task skeletons, "mine" views)
 --
 -- v4: briefs are merged into tasks; notifications inbox; roles + accounts; delivery
 -- reports. Re-running this file RESETS all app data (test data only!) — it never
@@ -21,7 +22,7 @@ DROP TYPE IF EXISTS task_stage, task_priority, department, bounce_type, client_t
 DROP FUNCTION IF EXISTS is_developer(), option_refs(text), option_usage(text, text),
   rename_option(text, text, text), delete_option(text, text, text), touch_updated_at(),
   is_signed_in(), is_open(), is_member(), my_employee_id(), notify_employees(uuid[], uuid, text, uuid, text, jsonb),
-  trg_tasks_before(), trg_tasks_after(), trg_comments_after(), trg_revision_after(), trg_employee_username() CASCADE;
+  trg_fill_created_by(), trg_tasks_before(), trg_tasks_after(), trg_comments_after(), trg_revision_after(), trg_employee_username() CASCADE;
 
 -- ── Core tables ─────────────────────────────────────────────────────────────
 -- Stage / priority / department / status columns are plain TEXT on purpose: the
@@ -53,6 +54,7 @@ CREATE TABLE clients (
   am_owner_id  uuid REFERENCES employees(id) ON DELETE SET NULL,
   notes        text,
   custom       jsonb NOT NULL DEFAULT '{}',
+  created_by   uuid REFERENCES employees(id) ON DELETE SET NULL,
   created_at   timestamptz NOT NULL DEFAULT now(),
   updated_at   timestamptz NOT NULL DEFAULT now()
 );
@@ -72,6 +74,7 @@ CREATE TABLE ad_campaigns (
   last_reported  date,
   notes          text,
   custom         jsonb NOT NULL DEFAULT '{}',
+  created_by     uuid REFERENCES employees(id) ON DELETE SET NULL,
   created_at     timestamptz NOT NULL DEFAULT now(),
   updated_at     timestamptz NOT NULL DEFAULT now()
 );
@@ -88,8 +91,10 @@ CREATE TABLE tasks (
   department      text,
   task_type       text,
   assigned_to     uuid[] NOT NULL DEFAULT '{}',
-  deadline        date,
-  description     text,                 -- the brief: what to make
+  deadline        date NOT NULL,        -- CLIENT (external) deadline — what we promised the client
+  internal_deadline date NOT NULL,      -- INTERNAL deadline — when the team must be done (normally earlier)
+  description     text,                 -- free-form details under the brief
+  brief_data      jsonb NOT NULL DEFAULT '{}',   -- answers to the task type's skeleton, keyed by section id
   notes           text,
   bounce_internal boolean NOT NULL DEFAULT false,
   bounce_client   boolean NOT NULL DEFAULT false,
@@ -357,6 +362,17 @@ BEGIN
 END $$;
 CREATE TRIGGER trg_username BEFORE INSERT OR UPDATE OF username ON employees
   FOR EACH ROW EXECUTE FUNCTION trg_employee_username();
+
+-- ── Whoever creates a record owns it: fill created_by from the signed-in person when the app didn't ──
+CREATE FUNCTION trg_fill_created_by() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NEW.created_by IS NULL THEN NEW.created_by := my_employee_id(); END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trg_created_by BEFORE INSERT ON clients      FOR EACH ROW EXECUTE FUNCTION trg_fill_created_by();
+CREATE TRIGGER trg_created_by BEFORE INSERT ON ad_campaigns FOR EACH ROW EXECUTE FUNCTION trg_fill_created_by();
+CREATE TRIGGER trg_created_by BEFORE INSERT ON tasks        FOR EACH ROW EXECUTE FUNCTION trg_fill_created_by();
 
 -- ── Task rules: delivery stamp, forwarding stamp, campaign ↔ client check ───
 CREATE FUNCTION trg_tasks_before() RETURNS trigger

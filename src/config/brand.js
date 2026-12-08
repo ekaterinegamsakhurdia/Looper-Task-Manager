@@ -7,6 +7,45 @@
 //     node scripts/gen-defaults-sql.mjs > supabase/defaults.generated.sql
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ── Brief skeletons ─────────────────────────────────────────────────────────
+// Every task of a type shows the same skeleton; each task fills in its own answers.
+// Section kinds: text (long text) · line (one line) · links (list of links) · checklist (tick-off list).
+// People can change these in Customize → Options → Task types → Skeleton.
+const S = (id, label, kind, hint = '') => ({ id, label, kind, hint })
+const SKELETONS = {
+  video: [
+    S('objective', 'Objective', 'text', 'What should this video achieve?'),
+    S('concept', 'Concept and script', 'text', 'Idea, storyline, voice-over or on-screen text.'),
+    S('format', 'Length and format', 'line', 'e.g. 30 s · 9:16 and 16:9'),
+    S('footage', 'Footage and assets', 'links', 'Drive folders, logos, brand book.'),
+    S('refs', 'References', 'links', 'Videos we want it to feel like.'),
+    S('deliver', 'Deliverables', 'checklist', 'Tick off what must be in the final handover.'),
+  ],
+  post: [
+    S('objective', 'Objective', 'text', 'What should this post achieve?'),
+    S('message', 'Key message and copy on the design', 'text', 'Exact wording, in the right language.'),
+    S('format', 'Sizes and formats', 'line', 'e.g. 1080×1350 feed · 1080×1920 story'),
+    S('assets', 'Assets and references', 'links', 'Logos, product photos, inspiration.'),
+    S('must', 'Must include', 'checklist', 'Logo, call to action, legal line…'),
+  ],
+  copy: [
+    S('goal', 'Goal and audience', 'text', 'Who reads this and what should they do?'),
+    S('tone', 'Tone of voice', 'line', 'e.g. warm, confident, no slang'),
+    S('language', 'Language and length', 'line', 'e.g. Georgian · 3 headlines + 1 caption'),
+    S('refs', 'References', 'links', 'Past copy, competitor examples, brand guidelines.'),
+  ],
+  shoot: [
+    S('goal', 'Purpose of the shoot', 'text', 'What do we need to walk away with?'),
+    S('where', 'Location, date and time', 'line', ''),
+    S('shots', 'Shot list', 'checklist', 'One line per shot.'),
+    S('refs', 'Moodboard and references', 'links', ''),
+  ],
+  generic: [
+    S('goal', 'What is needed', 'text', ''),
+    S('refs', 'References and files', 'links', ''),
+  ],
+}
+
 export const BRAND = {
   appName: 'Looper Tasks',
   orgName: 'Looper Agency',
@@ -52,15 +91,15 @@ export const BRAND = {
       { value: 'Copy',       color: '#F472B6' },
     ],
     task_type: [
-      { value: 'Video',       color: '#3B82F6', meta: { video: true } },
-      { value: 'Post/Design', color: '#8B5CF6', meta: { post: true } },
-      { value: 'Story',       color: '#EC4899', meta: { post: true } },
-      { value: 'Reel',        color: '#F97316', meta: { video: true } },
-      { value: 'Animation',   color: '#6366F1', meta: { video: true } },
-      { value: 'Copy',        color: '#F472B6' },
-      { value: 'Photo',       color: '#06B6D4' },
-      { value: 'OOH',         color: '#EAB308' },
-      { value: 'Print',       color: '#94A3B8' },
+      { value: 'Video',       color: '#3B82F6', meta: { video: true, skeleton: SKELETONS.video } },
+      { value: 'Post/Design', color: '#8B5CF6', meta: { post: true, skeleton: SKELETONS.post } },
+      { value: 'Story',       color: '#EC4899', meta: { post: true, skeleton: SKELETONS.post } },
+      { value: 'Reel',        color: '#F97316', meta: { video: true, skeleton: SKELETONS.video } },
+      { value: 'Animation',   color: '#6366F1', meta: { video: true, skeleton: SKELETONS.video } },
+      { value: 'Copy',        color: '#F472B6', meta: { skeleton: SKELETONS.copy } },
+      { value: 'Photo',       color: '#06B6D4', meta: { skeleton: SKELETONS.shoot } },
+      { value: 'OOH',         color: '#EAB308', meta: { skeleton: SKELETONS.generic } },
+      { value: 'Print',       color: '#94A3B8', meta: { skeleton: SKELETONS.generic } },
     ],
     role: [
       { value: 'Delivery Manager', color: '#10B981', meta: { reports: true } },

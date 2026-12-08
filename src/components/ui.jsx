@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown, GripVertical, X } from 'lucide-react'
 import { badgeStyle, PALETTE } from '../lib/color'
+import { lastPointer } from '../lib/morph'
 
 /** Floating panel anchored to its trigger; rendered in a portal so tables never clip it. */
 export function Popover({ trigger, children, align = 'left', width = 280 }) {
@@ -189,6 +190,14 @@ export function ColorSwatchPicker({ value, onChange }) {
 }
 
 export function Modal({ title, onClose, children, width = 440 }) {
+  const box = useRef(null)
+  useLayoutEffect(() => {                       // every dialog grows out of the place that was clicked
+    const m = box.current
+    if (!m) return
+    const r = m.getBoundingClientRect(), { x, y } = lastPointer()
+    m.style.transformOrigin = `${Math.min(Math.max(x - r.left, 0), r.width)}px ${Math.min(Math.max(y - r.top, 0), r.height)}px`
+    if (!document.documentElement.dataset.vt) m.classList.add('pop')     // a morph already animates it
+  }, [])
   useEffect(() => {
     const k = (e) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', k)
@@ -196,7 +205,7 @@ export function Modal({ title, onClose, children, width = 440 }) {
   }, [onClose])
   return createPortal(
     <div className="modal-overlay" onMouseDown={onClose}>
-      <div className="modal" style={{ width }} onMouseDown={(e) => e.stopPropagation()}>
+      <div className="modal" ref={box} style={{ width }} onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-head"><strong>{title}</strong><button className="icon-btn" onClick={onClose}><X size={16} /></button></div>
         <div className="modal-body">{children}</div>
       </div>

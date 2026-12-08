@@ -132,11 +132,12 @@ const tasks = [
 const caption = 'Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.'
 const describe = (type, client) => `${type} for ${client}.\nKey message, sizes / duration, references and tone of voice go here.${type === 'Copy' ? '' : '\n' + caption}`
 const cname = Object.fromEntries(clients.map((c) => [c[0], c[1]]))
+const addD = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }
 const row = (t, cl, st, pr, dp, ty, as, dl, x = {}, extra = {}) =>
-  `  (${q(t)}, '${C(cl)}', ${x.camp ? x.camp : 'NULL'}, ${q(st)}, ${q(pr)}, ${q(dp)}, ${q(ty)}, ${uuids(as)}, ${q(dl)}, ${q(describe(ty, cname[cl]))}, ` +
+  `  (${q(t)}, '${C(cl)}', ${x.camp ? x.camp : 'NULL'}, ${q(st)}, ${q(pr)}, ${q(dp)}, ${q(ty)}, ${uuids(as)}, ${q(dl || x.dlv || '2026-12-05')}, ${q(addD(dl || x.dlv || '2026-12-05', -2))}, ${q(describe(ty, cname[cl]))}, ` +
   `${!!x.bi}, ${!!x.bc}, ${x.ri || 0}, ${x.rc || 0}, ${x.dlv ? q(x.dlv + 'T12:00:00+04') : 'NULL'}, ${x.camp ? `now() - interval '${x.fwdAgo ?? 3} days'` : 'NULL'}, ` +
   `${x.camp ? `'${E(clientAm[cl])}'` : 'NULL'}, '${E(clientAm[cl])}', ${extra.created ?? "now() - interval '9 days'"})`
-const cols = `(title, client_id, campaign_id, stage, priority, department, task_type, assigned_to, deadline, description,
+const cols = `(title, client_id, campaign_id, stage, priority, department, task_type, assigned_to, deadline, internal_deadline, description,
    bounce_internal, bounce_client, rev_internal, rev_client, delivered_at, forwarded_at, forwarded_by, created_by, created_at)`
 out.push(`INSERT INTO tasks ${cols} VALUES\n` + tasks.map(([t, cl, st, pr, dp, ty, as, dl, x]) => row(t, cl, st, pr, dp, ty, as, dl, x)).join(',\n') + ';')
 
@@ -161,9 +162,25 @@ for (let i = 0; i < 50; i++) {
 const iso = (d) => `'${d.toISOString()}'`
 out.push(`INSERT INTO tasks ${cols} VALUES\n` + hist.map((h) => {
   const fwd = h.camp ? iso(new Date(h.d.getTime() + 86400000)) : 'NULL'
-  return `  (${q(h.title)}, '${C(h.cl)}', ${h.camp ?? 'NULL'}, ${q(h.stage)}, 'P3', ${q(h.dp)}, ${q(h.ty)}, ${uuids(h.as)}, NULL, ${q(describe(h.ty, cname[h.cl]))}, ` +
+  return `  (${q(h.title)}, '${C(h.cl)}', ${h.camp ?? 'NULL'}, ${q(h.stage)}, 'P3', ${q(h.dp)}, ${q(h.ty)}, ${uuids(h.as)}, '${h.d.toISOString().slice(0, 10)}', '${addD(h.d.toISOString().slice(0, 10), -1)}', ${q(describe(h.ty, cname[h.cl]))}, ` +
     `false, false, ${h.nInt}, ${h.nCli}, ${iso(h.d)}, ${fwd}, ${h.camp ? `'${E(clientAm[h.cl])}'` : 'NULL'}, '${E(clientAm[h.cl])}', ${iso(h.created)})`
 }).join(',\n') + ';')
+// A few briefs filled in the way the type's skeleton asks (ids match src/config/brand.js).
+out.push(`UPDATE tasks SET brief_data = '${JSON.stringify({
+  objective: 'Make people stop scrolling in the first 3 seconds and remember the brand.',
+  concept: 'Open on the product close-up, cut to the team on site, end on the logo. Voice-over in Georgian.',
+  format: '30 s · 16:9 master + 9:16 cut',
+  footage: [{ label: 'Raw footage (Drive)', url: 'https://drive.google.com/drive/folders/looper-demo-footage' }],
+  refs: [{ label: 'Tone reference', url: 'https://www.youtube.com/watch?v=looper-demo' }],
+  deliver: [{ text: '16:9 master', done: true }, { text: '9:16 vertical cut', done: false }, { text: 'Subtitles (GE + EN)', done: false }],
+}).replace(/'/g, "''")}'::jsonb WHERE title IN ('ESB Hero Video 30s', 'Domenebi — Hero Video');`)
+out.push(`UPDATE tasks SET brief_data = '${JSON.stringify({
+  objective: 'Announce the new product line on Facebook and Instagram.',
+  message: 'ახალი კოლექცია უკვე აქ არის. CTA: გაიგეთ მეტი.',
+  format: '1080×1350 feed · 1080×1920 story',
+  assets: [{ label: 'Brand fonts (Drive)', url: 'https://drive.google.com/drive/folders/looper-demo-fonts' }],
+  must: [{ text: 'Logo top-left', done: true }, { text: 'Call to action button', done: false }],
+}).replace(/'/g, "''")}'::jsonb WHERE title IN ('ESB Banner Set — Facebook', 'BrightRoad — Key Visual');`)
 const logRows = []
 for (const h of hist) {
   const span = h.d.getTime() - h.created.getTime()

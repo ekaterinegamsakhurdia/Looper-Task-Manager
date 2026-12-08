@@ -23,6 +23,7 @@
   --r-2: 6px;   /* controls: buttons, inputs, chips, menu rows */
   --r-3: 8px;   /* cards on a surface: task cards, rows */
   --r-4: 12px;  /* containers: columns, popovers, modals, panels */
+  --r-5: 20px;  /* hero containers: the sign-in card */
   --r-full: 999px;
   --radius: var(--r-3); --radius-sm: var(--r-2);
 
@@ -35,7 +36,7 @@
 }
 
 /* ── Dark (default) ─────────────────────────────────────────────────────── */
-:root, :root[data-theme='dark'] {
+:root, [data-theme='dark'] {
   color-scheme: dark;
 
   --page: #050B18; --surface: #0C1424; --surface2: #111C30; --surface3: #17243B;
@@ -68,7 +69,7 @@
 }
 
 /* ── Light (derived: same hue family, inverted lightness) ───────────────── */
-:root[data-theme='light'] {
+[data-theme='light'] {
   color-scheme: light;
 
   --page: #F3F5FA; --surface: #FFFFFF; --surface2: #F6F8FC; --surface3: #ECEFF6;
@@ -98,8 +99,8 @@
   --chart-delivered: #0E9F6E; --chart-internal: #D97706; --chart-client: #DC2646;
 }
 
-/* tinted status backgrounds (same recipe in both themes) */
-:root {
+/* tinted status backgrounds (same recipe in both themes; re-derived inside any themed element) */
+:root, [data-theme] {
   --ok-soft: color-mix(in srgb, var(--ok) 15%, transparent);
   --amber-soft: color-mix(in srgb, var(--amber) 15%, transparent);
   --danger-soft: color-mix(in srgb, var(--danger) 15%, transparent);

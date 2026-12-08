@@ -7,6 +7,9 @@ import ViewBar from '../components/ViewBar'
 import DataTable from '../components/DataTable'
 import KanbanBoard from '../components/KanbanBoard'
 import RecordDrawer from '../components/RecordDrawer'
+import TaskBrief from '../components/TaskBrief'
+import { morph, clicked } from '../lib/morph'
+import { assignmentNote } from '../lib/assign'
 import NewRecordModal from '../components/NewRecordModal'
 
 const BOARDABLE = (p) => ['select', 'person', 'relation'].includes(p.type)
@@ -29,7 +32,7 @@ function normalize(cfg, props) {
  *  are the Tasks page scoped to one department, opening on a board view. */
 export default function DatabasePage({ entity, scope = null }) {
   const { props: allProps, rows: allRows, views: allViews, optionsFor, labelFor, meId, today, isDeveloper,
-    updateRow, insertRow, deleteRow, getOptions, notify, db } = useData()
+    updateRow, insertRow, deleteRow, getOptions, notify, db, maps } = useData()
   const def = ENTITIES[entity]
   const props = allProps[entity]
   const allEntityRows = allRows[entity]
@@ -53,7 +56,18 @@ export default function DatabasePage({ entity, scope = null }) {
   const [openId, setOpenId] = useState(null)
   const [creating, setCreating] = useState(null)   // null | { preset }
 
-  const selectView = (id) => { setActiveId(id); setSearch(''); try { localStorage.setItem(lsKey, id) } catch { /* ignore */ } }
+  const selectView = (id) => morph(() => { setActiveId(id); setSearch(''); try { localStorage.setItem(lsKey, id) } catch { /* ignore */ } })
+
+  // ── Opening and closing a record morphs between the card / row and the panel ──
+  const panelSel = entity === 'tasks' ? '.brief-pane' : '.drawer'
+  const openRecord = (id) => {
+    if (openId && openId !== id) return morph(() => setOpenId(id), { kind: 'swap' })
+    morph(() => setOpenId(id), { from: document.querySelector(`[data-row-id="${id}"]`), dest: panelSel })
+  }
+  const closeRecord = () => { const id = openId; morph(() => setOpenId(null), { from: panelSel, dest: `[data-row-id="${id}"]` }) }
+  const openCreate = (preset) => morph(() => setCreating({ preset }), { from: clicked('button') || '[data-morph="new"]', dest: '.modal' })
+  const closeCreate = () => morph(() => setCreating(null), { from: '.modal', dest: '[data-morph="new"]' })
+  const afterCreate = (r) => morph(() => { setCreating(null); setOpenId(r.id) }, { from: '.modal', dest: panelSel })
 
   const ctx = useMemo(() => ({ propMap, meId, today, optionsFor, labelFor }), [propMap, meId, today, optionsFor, labelFor])
   const filtered = useMemo(() => applyView(rowsRaw, draft, ctx, search), [rowsRaw, draft, ctx, search])
@@ -76,7 +90,10 @@ export default function DatabasePage({ entity, scope = null }) {
   const cardProps = useMemo(() => draft.cardProps.map((k) => propMap[k]).filter(Boolean), [draft.cardProps, propMap])
 
   // ── Record edits ──────────────────────────────────────────────────────────
-  const onCellChange = (row, prop, value) => updateRow(def.table, row.id, setPatch(row, prop, value))
+  const onCellChange = (row, prop, value) => {
+    if (prop.key === 'assigned_to') { const note = assignmentNote(row.assigned_to, value, { maps, meId }); if (note) notify(note) }
+    return updateRow(def.table, row.id, setPatch(row, prop, value))
+  }
   const presetBase = scope ? { [scope.prop]: scope.value } : {}
   const onMove = (id, key) => {
     if (groupProp.readonly) return notify(`“${groupProp.label}” is calculated automatically — it can't be changed by dragging.`, 'error')
@@ -132,6 +149,9 @@ export default function DatabasePage({ entity, scope = null }) {
   const needsMe = !meId && JSON.stringify(draft.filter).includes('__me__')
 
   return (
+    <div className={`db-split${openRow && entity === 'tasks' ? ' has-pane' : ''}`}>
+    {openRow && entity === 'tasks' && (
+      <aside className="brief-pane" aria-label="Task brief"><TaskBrief key={openRow.id} row={openRow} onClose={closeRecord} /></aside>)}
     <div className="db-page">
       <div className="page-header">
         <div>
@@ -144,24 +164,25 @@ export default function DatabasePage({ entity, scope = null }) {
       <ViewBar entity={entity} views={views} activeId={active?.id} onSelect={selectView} config={draft} setConfig={setConfig}
         dirty={dirty && !!active} props={props} groups={groups} search={search} setSearch={setSearch}
         isDeveloper={isDeveloper} onSave={onSave} onReset={() => setDraft(saved)} onCreateView={onCreateView}
-        viewActions={viewActions} onNew={() => setCreating({ preset: presetBase })} newLabel={`New ${def.singular}`} />
+        viewActions={viewActions} onNew={() => openCreate(presetBase)} newLabel={`New ${def.singular}`} />
 
       {needsMe && (
         <div className="notice">This view filters by “Me”. Pick who you are under <strong>Viewing as</strong> (bottom of the sidebar) to see your items.</div>)}
 
       {board ? (
-        <KanbanBoard groups={visibleGroups} titleProp={titleProp} cardProps={cardProps} onOpen={(r) => setOpenId(r.id)}
+        <KanbanBoard groups={visibleGroups} titleProp={titleProp} cardProps={cardProps} onOpen={(r) => openRecord(r.id)}
           onMove={onMove} canReorder={canReorder} onReorder={reorderColumns}
           onHide={(k) => setConfig({ hiddenGroups: [...draft.hiddenGroups, String(k)] })}
-          onNewIn={(key) => setCreating({ preset: { ...presetBase, ...(groupProp && !groupProp.readonly && key !== null ? { [groupProp.key]: key } : {}) } })} />
+          onNewIn={(key) => openCreate({ ...presetBase, ...(groupProp && !groupProp.readonly && key !== null ? { [groupProp.key]: key } : {}) })} />
       ) : (
         <DataTable rows={filtered} total={rowsRaw.length} columns={columns} sort={draft.sort}
           groups={groupProp ? visibleGroups : null} onSortChange={(sort) => setConfig({ sort })}
-          onOpen={(r) => setOpenId(r.id)} onCellChange={onCellChange} />
+          onOpen={(r) => openRecord(r.id)} onCellChange={onCellChange} />
       )}
 
-      {openRow && <RecordDrawer entity={entity} row={openRow} onClose={() => setOpenId(null)} />}
-      {creating && <NewRecordModal entity={entity} preset={creating.preset} onClose={() => setCreating(null)} onCreated={(r) => setOpenId(r.id)} />}
+      {openRow && entity !== 'tasks' && <RecordDrawer entity={entity} row={openRow} onClose={closeRecord} />}
+      {creating && <NewRecordModal entity={entity} preset={creating.preset} onClose={closeCreate} onCreated={afterCreate} />}
+    </div>
     </div>
   )
 }

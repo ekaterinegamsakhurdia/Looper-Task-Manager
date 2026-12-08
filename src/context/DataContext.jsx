@@ -101,7 +101,9 @@ export function DataProvider({ children }) {
   }, [notify, loadTable])
 
   const insertRow = useCallback(async (table, row, { actor = meRef.current } = {}) => {
-    const full = table === 'tasks' ? { created_by: actor, last_actor_id: actor, ...row } : row
+    const full = table === 'tasks' ? { created_by: actor, last_actor_id: actor, ...row }
+      : (table === 'clients' || table === 'ad_campaigns') ? { created_by: actor, ...row }    // whoever creates it owns it ("My …" views)
+      : row
     const { data, error } = await supabase.from(table).insert(full).select().single()
     if (error) { notify(friendly(error), 'error'); return { error } }
     const pk = PK(table)
@@ -269,9 +271,9 @@ export function DataProvider({ children }) {
   const roleMeta = useMemo(() => optionMeta('role', me?.role)?.meta || {}, [optionMeta, me])
   const canViewReports = isDeveloper || !!roleMeta.reports
 
-  // 'open' = test mode · 'login' = sign-in required · 'noaccess' = signed in, but not on the team · 'ok'
-  const access = !settings.require_login ? 'open'
-    : !session ? 'login'
+  // The site always opens on the sign-in page. 'login' = nobody signed in · 'noaccess' = signed in, but not on the team · 'ok'
+  // (`require_login` only decides whether the DATABASE also refuses visitors who are not signed in.)
+  const access = !session ? 'login'
     : (checking ? 'checking' : (isDeveloper || sessionEmployee) ? 'ok' : 'noaccess')
 
   // ── Inbox ─────────────────────────────────────────────────────────────────

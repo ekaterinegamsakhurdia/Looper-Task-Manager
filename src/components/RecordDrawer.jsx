@@ -6,6 +6,7 @@ import { PropertyInput } from './Property'
 import { ConfirmButton } from './ui'
 import TaskExtras from './TaskExtras'
 import { CampaignTasks, ClientTasks } from './LinkedTasks'
+import TaskBrief from './TaskBrief'
 
 /** Side panel showing every property of a record, editable in place (Notion's "open page"). */
 export default function RecordDrawer({ entity, row, onClose }) {
@@ -34,6 +35,12 @@ export default function RecordDrawer({ entity, row, onClose }) {
     if (!error) { notify(`Deleted ${def.singular}`); onClose() }
   }
 
+  if (entity === 'tasks') {      // a task opened from inside a client / campaign
+    return (
+      <div className="drawer-overlay" onClick={onClose}>
+        <aside className="drawer wide" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Task brief"><TaskBrief row={row} onClose={onClose} /></aside>
+      </div>)
+  }
   return (
     <div className="drawer-overlay" onClick={onClose}>
       <aside className="drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`${def.singular} details`}>

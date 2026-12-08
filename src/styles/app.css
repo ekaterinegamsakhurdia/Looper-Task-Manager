@@ -440,3 +440,165 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .mini-select:
 .sg-radius { width: 150px; padding: var(--sp-3); background: var(--surface2); border: 1px solid var(--border2); display: grid; gap: 2px; font-size: var(--fs-xs); color: var(--muted); }
 .sg-radius b { color: var(--text); font-family: var(--font-mono); font-weight: 500; }
 .sg-elev { padding: var(--sp-4) var(--sp-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-3); font-size: var(--fs-sm); }
+
+
+/* ══ Sign-in / registration scene ═══════════════════════════════════════════
+   An art-directed, always-dark stage (so it uses its own gradient stops rather than app tokens).
+   Layers move at different depths with the pointer via --px / --py (-1…1, set by AuthScene.jsx). */
+.auth-scene { position: fixed; inset: 0; overflow: hidden; background: #040813; color: var(--text); isolation: isolate; --px: 0; --py: 0; }
+.as-layer { position: absolute; inset: -8%; pointer-events: none; will-change: transform; }
+.as-glow {
+  background:
+    radial-gradient(70% 70% at 24% 22%, rgba(88, 52, 220, .55), transparent 62%),
+    radial-gradient(60% 60% at 88% 92%, rgba(24, 84, 214, .5), transparent 64%),
+    radial-gradient(40% 40% at 60% 8%, rgba(224, 79, 216, .18), transparent 70%),
+    linear-gradient(135deg, #070a1f 0%, #0d0a30 48%, #061630 100%);
+  transform: translate3d(calc(var(--px) * -8px), calc(var(--py) * -8px), 0);
+}
+.as-blob { border-radius: 50%; filter: blur(70px); inset: auto; mix-blend-mode: screen; }
+.as-blob.b1 { width: 52vmax; height: 52vmax; left: 2%; top: 6%; background: radial-gradient(circle, rgba(124, 92, 252, .75), transparent 66%); transform: translate3d(calc(var(--px) * 26px), calc(var(--py) * 22px), 0); }
+.as-blob.b2 { width: 44vmax; height: 44vmax; right: -6%; bottom: -10%; background: radial-gradient(circle, rgba(46, 107, 255, .7), transparent 66%); transform: translate3d(calc(var(--px) * -38px), calc(var(--py) * -30px), 0); }
+.as-blob.b3 { width: 30vmax; height: 30vmax; left: 34%; bottom: -14%; background: radial-gradient(circle, rgba(236, 72, 190, .45), transparent 66%); transform: translate3d(calc(var(--px) * 52px), calc(var(--py) * -40px), 0); }
+
+/* prism light: spectrum bands, a soft bloom and a sharp ray each */
+.as-prism { transform: translate3d(calc(var(--px) * 44px), calc(var(--py) * 24px), 0) rotate(-22deg); mix-blend-mode: screen; }
+.as-prism i { position: absolute; left: -25%; width: 150%; height: 96px; --spec: linear-gradient(90deg, transparent 0%, #ff4d8d 16%, #ffb347 30%, #f4ff6a 42%, #4dffb0 54%, #4dc3ff 67%, #8f6bff 82%, transparent 100%); }
+.as-prism i::before, .as-prism i::after { content: ''; position: absolute; left: 0; right: 0; background: var(--spec); }
+.as-prism i::before { top: 0; bottom: 0; filter: blur(38px); opacity: .34; }
+.as-prism i::after { top: 46px; height: 3px; opacity: .2; filter: blur(2px); }
+.as-prism i:nth-child(1) { top: 24%; transform: translateX(calc(var(--px) * 30px)); }
+.as-prism i:nth-child(2) { top: 44%; height: 140px; opacity: .8; transform: translateX(calc(var(--px) * -46px)); }
+.as-prism i:nth-child(3) { top: 62%; opacity: .6; transform: translateX(calc(var(--px) * 64px)); }
+.as-prism i:nth-child(4) { top: 80%; opacity: .45; transform: translateX(calc(var(--px) * -22px)); }
+
+.as-grain { position: absolute; inset: 0; pointer-events: none; opacity: .09; mix-blend-mode: overlay; z-index: 3;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+/* the loop */
+.loop-stage { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 1.4s var(--ease); }
+.loop-stage[data-ready='1'] { opacity: 1; }
+.loop-stage:has(.loop-fallback) { opacity: 1; }
+.loop-fallback { position: absolute; left: 30%; top: 50%; width: min(46vmin, 420px); aspect-ratio: 1; transform: translate(-50%, -50%) rotateX(62deg) rotateZ(-20deg); transform-style: preserve-3d; }
+.loop-fallback i { position: absolute; inset: 0; border-radius: 50%; border: 10px solid transparent;
+  background: conic-gradient(from 0deg, #ff4d8d, #ffb347, #f4ff6a, #4dffb0, #4dc3ff, #8f6bff, #ff4d8d) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: as-spin 18s linear infinite; opacity: .9; }
+.loop-fallback i:nth-child(2) { inset: 9%; animation-duration: 26s; animation-direction: reverse; opacity: .6; }
+.loop-fallback i:nth-child(3) { inset: 18%; animation-duration: 34s; opacity: .4; }
+@keyframes as-spin { to { transform: rotate(360deg); } }
+
+.as-brand { position: absolute; top: 28px; left: clamp(20px, 3.2vw, 44px); z-index: 5; }
+.as-brand .sidebar-logo { border: 0; padding: 0; }
+.as-main { position: relative; z-index: 4; height: 100%; display: grid; place-items: center end; padding: 24px clamp(20px, 8vw, 150px); }
+
+.as-card {
+  position: relative; width: 420px; max-width: 100%; margin: 0; padding: 34px 32px 28px; display: flex; flex-direction: column; text-align: left;
+  border-radius: var(--r-5); border: 1px solid rgba(255, 255, 255, .11);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .025)), rgba(9, 15, 32, .58);
+  -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: 0 40px 90px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .18);
+  transform: perspective(1100px) rotateY(calc(var(--px) * -2deg)) rotateX(calc(var(--py) * 1.6deg)) translate3d(calc(var(--px) * -10px), calc(var(--py) * -8px), 0);
+  transition: transform var(--dur-1) linear;
+}
+/* a prism-lit rim whose colours slide as the pointer moves */
+.as-card::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; opacity: .65;
+  background: conic-gradient(from calc(var(--px) * 140deg + 200deg), rgba(255, 77, 141, .9), rgba(255, 179, 71, .5), rgba(77, 255, 176, .6), rgba(77, 195, 255, .9), rgba(143, 107, 255, .9), rgba(255, 77, 141, .9));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.as-card h2 { margin: 6px 0 8px; font-size: var(--fs-2xl); font-weight: 650; letter-spacing: -.01em; }
+.as-card .muted-note { margin: 0 0 18px; font-size: var(--fs-sm); line-height: 1.55; color: var(--text-2); }
+.as-card .field label { font-size: var(--fs-sm); color: var(--text-2); }
+.as-card .form-input { height: 44px; padding: 0 14px; background: rgba(4, 8, 19, .55); border-color: rgba(255, 255, 255, .12); }
+.as-card .modal-actions { display: grid; grid-template-columns: 1fr; justify-content: stretch; margin-top: 18px; }
+.as-card .btn-primary, .as-card > .btn { width: 100%; height: 44px; justify-content: center; font-size: var(--fs-md); font-weight: 600; border: 0;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--violet) 88%, #000), color-mix(in srgb, var(--violet) 52%, #2e6bff));
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--violet) 42%, transparent), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.as-card .btn-primary:hover:not(:disabled), .as-card > .btn:hover { filter: brightness(1.1); }
+.as-card .btn-primary:disabled { opacity: .5; box-shadow: none; }
+.as-card .link-btn { margin-top: 14px; }
+
+@media (max-width: 899px) {
+  .as-main { place-items: end center; padding: 20px 16px 24px; }
+  .as-card { width: 100%; max-width: 440px; padding: 26px 22px 22px; }
+  .as-brand { top: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .loop-stage { transition: none; } .as-card { transition: none; } }
+
+/* ══ Morphing navigation (View Transitions) ═════════════════════════════════
+   morph() in lib/morph.js gives the clicked element and the thing it opens the same name, "morph";
+   the browser then animates one into the other. Page, tab and view changes cross-fade with a small rise. */
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+@keyframes vt-rise { from { opacity: 0; transform: translateY(8px); } }
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 240ms; animation-timing-function: var(--ease); }
+html[data-vt='page']::view-transition-old(root) { animation: vt-out 110ms ease both; }
+html[data-vt='page']::view-transition-new(root) { animation: vt-rise 260ms var(--ease) both; }
+html[data-vt='swap']::view-transition-old(root), html[data-vt='swap']::view-transition-new(root) { animation-duration: 140ms; }
+html[data-vt='morph']::view-transition-old(root), html[data-vt='morph']::view-transition-new(root) { animation-duration: 340ms; }
+::view-transition-group(morph) { animation-duration: 440ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); overflow: clip; border-radius: var(--r-3); }
+::view-transition-old(morph), ::view-transition-new(morph) { mix-blend-mode: normal; height: 100%; object-fit: cover; object-position: top left; }
+::view-transition-old(morph) { animation: vt-out 200ms ease both; }
+::view-transition-new(morph) { animation: vt-in 300ms 110ms ease both; }
+/* the active sidebar item and the active tab slide to their new place instead of jumping */
+.nav-item.active { view-transition-name: nav-pill; }
+.vtab.active { view-transition-name: vtab-active; }
+.tab-btn.active { view-transition-name: stab-active; }
+::view-transition-group(nav-pill), ::view-transition-group(vtab-active), ::view-transition-group(stab-active) { animation-duration: 300ms; animation-timing-function: var(--ease); }
+/* dialogs opened without a shared element grow out of the click */
+@keyframes modal-pop { from { opacity: 0; transform: scale(.92); } }
+.modal.pop { animation: modal-pop var(--dur-3) var(--ease); }
+
+/* ══ Task brief: half-page panel ════════════════════════════════════════════ */
+.page-body:has(> .db-split.has-pane) { padding: 0; overflow: hidden; position: relative; }
+.db-split.has-pane { position: absolute; inset: 0; display: flex; }
+.db-split.has-pane > .db-page { flex: 1; min-width: 0; overflow: auto; padding: 22px 24px 40px; }
+.brief-pane { width: 50%; flex: none; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--border); box-shadow: var(--lit); }
+.task-brief { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.drawer > .task-brief { height: 100%; }
+.drawer.wide { width: min(780px, 96vw); }
+.task-brief .drawer-head { padding: 14px 24px; }
+.task-brief .drawer-body { flex: 1; min-height: 0; padding: 18px 28px 40px; gap: 22px; }
+.brief-props { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 22px; }
+.brief-props .prop-line { grid-template-columns: 116px minmax(0, 1fr); }
+.brief-props .prop-line.wide { grid-column: 1 / -1; }
+.notice.warn { background: var(--amber-soft); border-color: color-mix(in srgb, var(--amber) 45%, transparent); display: flex; gap: 8px; align-items: center; }
+.brief-block { display: flex; flex-direction: column; gap: 16px; border-top: 1px solid var(--border); padding-top: 18px; }
+.brief-block-head { display: flex; align-items: center; gap: 10px; }
+.brief-block-head h3 { margin: 0; font-size: var(--fs-xl); }
+.brief-sections { display: flex; flex-direction: column; gap: 18px; }
+.brief-section { display: flex; flex-direction: column; gap: 6px; }
+.brief-section h4 { margin: 0; font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+.brief-hint { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
+.brief-text { width: 100%; resize: none; line-height: 1.55; min-height: 84px; overflow: hidden; }
+.brief-text.line { min-height: 36px; }
+.found-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.link-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: var(--r-full); background: var(--violet-soft); color: var(--violet-text); font-size: var(--fs-xs); }
+.link-chip:hover { text-decoration: underline; }
+.brief-links { display: flex; flex-direction: column; gap: 6px; }
+.brief-link { display: flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: var(--r-2); background: var(--surface2); padding: 2px 4px 2px 10px; }
+.brief-link a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 0; color: var(--violet-text); font-size: var(--fs-sm); }
+.brief-link a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brief-link a small { color: var(--muted); margin-left: auto; padding-left: 8px; white-space: nowrap; }
+.brief-link a:hover span { text-decoration: underline; }
+.brief-link-add { display: flex; gap: 6px; align-items: center; }
+.brief-link-add .form-input:first-child { width: 150px; }
+.brief-checks { display: flex; flex-direction: column; gap: 2px; }
+.brief-check, .brief-check-add { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: var(--r-2); }
+.brief-check:hover { background: var(--hover); }
+.brief-check input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--violet); flex: none; }
+.brief-check-text { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--text); font: inherit; padding: 5px 2px; }
+.brief-check.done .brief-check-text { color: var(--muted); text-decoration: line-through; }
+.brief-check-add { color: var(--muted); }
+.brief-check-add .brief-check-text::placeholder { color: var(--dim); }
+.more-props { border-top: 1px solid var(--border); padding-top: 14px; }
+.more-props summary { cursor: pointer; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+.more-props summary:hover { color: var(--text); }
+
+/* skeleton editor */
+.sk-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 6px; max-height: 52vh; overflow: auto; padding-right: 2px; }
+.sk-row { display: flex; align-items: flex-start; gap: 8px; border: 1px solid var(--border); border-radius: var(--r-3); background: var(--surface2); padding: 10px; }
+.sk-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sk-top { display: flex; gap: 8px; }
+.empty-state.sm { padding: 14px; font-size: var(--fs-sm); }
+
+@media (max-width: 1100px) { .brief-props { grid-template-columns: 1fr; } }

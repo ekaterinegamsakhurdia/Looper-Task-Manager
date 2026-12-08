@@ -32,7 +32,7 @@ export function PropertyValue({ prop, row }) {
   if (prop.type === 'checkbox') return v ? <Check size={14} className="ok-icon" /> : <Minus size={12} className="dim-icon" />
   if (v === null || v === undefined || v === '') return null
   if (prop.type === 'date') {
-    const late = prop.key === 'deadline' && !row._complete && String(v).slice(0, 10) < today
+    const late = (prop.key === 'deadline' || prop.key === 'internal_deadline') && !row._complete && String(v).slice(0, 10) < today
     return <span className={`cell-date${late ? ' late' : ''}`}>{fmtDate(v)}</span>
   }
   if (prop.type === 'number') return <span className="mono">{prop.key === 'budget' ? `$${Number(v).toLocaleString()}` : v}</span>

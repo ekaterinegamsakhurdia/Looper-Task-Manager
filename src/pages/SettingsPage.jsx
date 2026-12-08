@@ -8,6 +8,8 @@ import { ENTITIES } from '../lib/properties'
 import { nextColor, PALETTE } from '../lib/color'
 import OptionsEditor from '../components/OptionsEditor'
 import StyleGuide from '../components/StyleGuide'
+import SkeletonEditor from '../components/SkeletonEditor'
+import { morph } from '../lib/morph'
 import { Avatar, ConfirmButton, Modal, SelectField, SortableList, Switch } from '../components/ui'
 
 const DATA_TABLES = ['employees', 'clients', 'ad_campaigns', 'tasks', 'config_options', 'workspace_settings']
@@ -48,6 +50,7 @@ function OptionsTab() {
   const { getOptions, updateRow, insertRow, rpc, reload, notify, db } = useData()
   const [kind, setKind] = useState(OPTION_KINDS[0].kind)
   const [deleting, setDeleting] = useState(null)
+  const [skeletonOf, setSkeletonOf] = useState(null)
   const def = OPTION_KINDS.find((k) => k.kind === kind)
   const options = getOptions(kind, { includeArchived: true })
   const seeded = db.config_options.length > 0
@@ -67,6 +70,7 @@ function OptionsTab() {
     onFlag: (opt, flag, on) => updateRow('config_options', opt.id, { meta: { ...(opt.meta || {}), [flag]: on } }),
     onArchive: (opt) => updateRow('config_options', opt.id, { archived: !opt.archived }),
     onDelete: (opt) => setDeleting(opt),
+    ...(kind === 'task_type' ? { onSkeleton: (opt) => setSkeletonOf(opt.id) } : {}),
     onReorder: (next) => next.forEach((o, i) => { if (db.config_options.find((r) => r.id === o.id)?.sort_order !== i) updateRow('config_options', o.id, { sort_order: i }) }),
   }), [kind, options, insertRow, updateRow, rpc, reload, notify, db.config_options])
 
@@ -84,6 +88,7 @@ function OptionsTab() {
         <OptionsEditor options={options} flags={def.flags || []} handlers={handlers} />
         <p className="muted-note">Renaming changes the value on every record that uses it. Hiding keeps existing records but removes it from dropdowns.</p>
       </div>
+      {skeletonOf && options.find((o) => o.id === skeletonOf) && <SkeletonEditor option={options.find((o) => o.id === skeletonOf)} onClose={() => setSkeletonOf(null)} />}
       {deleting && <DeleteOptionDialog kind={kind} option={deleting} others={options.filter((o) => o.id !== deleting.id && !o.archived)} onClose={() => setDeleting(null)} />}
     </div>
   )
@@ -468,15 +473,15 @@ function AccessCard() {
       <h3>Access</h3>
       <div className="access-row">
         <div className="grow">
-          <strong>{on ? 'Sign-in is required' : 'Open test mode'}</strong>
-          <div className="muted-note">{on
-            ? 'Only signed-in team members (an active employee, matched by email) can see or change anything. Everyone else sees just the login screen.'
-            : 'Anyone with the link can see and edit everything and picks who they are under “Viewing as”. Use this only while testing.'}</div>
+          <strong>{on ? 'Database is locked to signed-in people' : 'Database is open (test mode)'}</strong>
+          <div className="muted-note">The site always opens on the sign-in page, and each person lands on their own dashboard after signing in. {on
+            ? 'The database also refuses anyone who is not a signed-in, active team member.'
+            : 'The database itself still answers visitors who are not signed in, so anyone who knows the project key could read it. Lock it before real work starts.'}</div>
           <div className="muted-note">{withLogin} of {employees.filter((e) => e.active !== false).length} active people have a login (Team tab).</div>
         </div>
         {on
-          ? <ConfirmButton className="btn btn-ghost" label="Back to open test mode" confirmLabel="Click again to open it up" onConfirm={() => setSetting('require_login', false)} />
-          : <ConfirmButton className="btn btn-primary" label="Require sign-in" confirmLabel="Click again — everyone must log in" onConfirm={() => setSetting('require_login', true)} />}
+          ? <ConfirmButton className="btn btn-ghost" label="Open the database again (test mode)" confirmLabel="Click again to open it up" onConfirm={() => setSetting('require_login', false)} />
+          : <ConfirmButton className="btn btn-primary" label="Lock the database" confirmLabel="Click again — only signed-in people" onConfirm={() => setSetting('require_login', true)} />}
       </div>
     </div>
   )
@@ -544,7 +549,7 @@ export default function SettingsPage({ onSignIn }) {
       </div></div>
       <div className="tab-bar">
         {[['options', 'Options & colours'], ['team', 'Team'], ['properties', 'Properties'], ['workspace', 'Workspace'], ['style', 'Style guide']].map(([k, l]) => (
-          <button key={k} className={`tab-btn${tab === k ? ' active' : ''}`} onClick={() => setTab(k)}>{l}</button>))}
+          <button key={k} className={`tab-btn${tab === k ? ' active' : ''}`} onClick={() => morph(() => setTab(k))}>{l}</button>))}
       </div>
       {tab === 'options' && <OptionsTab />}
       {tab === 'team' && <TeamTab />}

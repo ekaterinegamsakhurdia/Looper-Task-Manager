@@ -3,7 +3,7 @@ import { LogOut } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
-import ThemeToggle from './ThemeToggle'
+import AuthScene from './AuthScene'
 
 /** Where an invitation link leads: `/?invite=<token>`. The person sets their own password. */
 export const readInviteToken = () => { try { return new URLSearchParams(window.location.search).get('invite') } catch { return null } }
@@ -36,11 +36,11 @@ export default function RegisterScreen({ token, onDone }) {
 
   const leave = () => { clearInviteToken(); onDone() }
   return (
-    <div className="center-screen"><ThemeToggle className="corner" /><div className="center-card left login-card">
+    <AuthScene brand={(
       <div className="sidebar-logo">
         <div className="logo-mark">{settings.logo_text}</div>
         <div><div className="logo-name">{settings.app_name}</div><div className="logo-org">{settings.org_name}</div></div>
-      </div>
+      </div>)}>
       {!info && <p className="muted-note">Checking your invitation…</p>}
       {info && !info.ok && (<>
         <h2>{info.reason === 'expired' ? 'This link has expired' : 'This link doesn’t work'}</h2>
@@ -69,6 +69,6 @@ export default function RegisterScreen({ token, onDone }) {
         <p className="muted-note">We sent a confirmation link to <strong>{info.email}</strong>. Open it, then sign in with the password you just chose.</p>
         <button className="btn btn-primary" onClick={leave}>Go to sign in</button>
       </>)}
-    </div></div>
+    </AuthScene>
   )
 }

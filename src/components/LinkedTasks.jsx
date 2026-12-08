@@ -64,7 +64,8 @@ export function CampaignTasks({ campaign, onOpenTask }) {
                     <div><dt>Forwarded</dt><dd>{fmtDate(t.forwarded_at) || '—'}{t.forwarded_by ? ` · ${maps.employees.get(String(t.forwarded_by)) || ''}` : ''}</dd></div>
                     <div><dt>Delivered</dt><dd>{fmtDate(t.delivered_at) || '—'}</dd></div>
                     <div><dt>Department</dt><dd>{t.department || '—'}</dd></div>
-                    <div><dt>Deadline</dt><dd>{fmtDate(t.deadline) || '—'}</dd></div>
+                    <div><dt>Internal deadline</dt><dd>{fmtDate(t.internal_deadline) || '—'}</dd></div>
+                    <div><dt>Client deadline</dt><dd>{fmtDate(t.deadline) || '—'}</dd></div>
                     <div><dt>Revisions</dt><dd>{t.rev_internal || 0} internal · {t.rev_client || 0} client</dd></div>
                   </dl>
                   <h5>Brief</h5>

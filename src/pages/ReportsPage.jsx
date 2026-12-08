@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { morph } from '../lib/morph'
 import { ChevronLeft, ChevronRight, Download, Lock } from 'lucide-react'
 import { useData } from '../context/DataContext'
 import { buildReport, currentPeriod, periodLabel, shiftPeriod, toCsv } from '../lib/report'
@@ -88,7 +89,8 @@ const download = (name, text) => {
 
 export default function ReportsPage() {
   const { db, rows, maps, today, getOptions, canViewReports, me, optionMeta } = useData()
-  const [period, setPeriod] = useState(() => currentPeriod('month', today))
+  const [period, setPeriodRaw] = useState(() => currentPeriod('month', today))
+  const setPeriod = (p) => morph(() => setPeriodRaw(p))
   const [clientId, setClientId] = useState('')
   const [department, setDepartment] = useState('')
   const [list, setList] = useState('deliveries')

@@ -30,13 +30,14 @@ const BUILTIN = {
     P('priority', 'Priority', 'select', { kind: 'priority', dv: true }),
     P('department', 'Department', 'select', { kind: 'department', dv: true }),
     P('task_type', 'Type', 'select', { kind: 'task_type' }),
-    P('assigned_to', 'Assignee', 'people', { source: 'employees', dv: true }),
+    P('assigned_to', 'Assignees', 'people', { source: 'employees', dv: true }),
     P('client_id', 'Client', 'relation', { source: 'clients', dv: true, clears: ['campaign_id'] }),
     // Set by "Forward to ad campaign" (task drawer or the campaign), not by hand.
     P('campaign_id', 'Ad Campaign', 'relation', { source: 'campaigns', dv: true, width: 220, readonly: true }),
     P('am_id', 'Account Manager', 'person', { source: 'employees', readonly: true }),
-    P('deadline', 'Deadline', 'date', { dv: true }),
-    P('description', 'Brief', 'text', { multiline: true }),
+    P('internal_deadline', 'Internal deadline', 'date', { dv: true, required: true }),
+    P('deadline', 'Client deadline', 'date', { dv: true, required: true }),
+    P('description', 'Details', 'text', { multiline: true }),
     P('notes', 'Notes', 'text', { multiline: true }),
     P('forwarded_at', 'Forwarded on', 'date', { readonly: true }),
     P('delivered_at', 'Delivered on', 'date'),
@@ -58,6 +59,7 @@ const BUILTIN = {
     P('campaigns', 'Ad Campaigns', 'relations', { source: 'campaigns', readonly: true, dv: true, width: 240 }),
     P('tasks', 'Tasks', 'relations', { source: 'tasks', readonly: true, width: 240 }),
     P('notes', 'Notes', 'text', { multiline: true }),
+    P('created_by', 'Created by', 'person', { source: 'employees', readonly: true }),
     P('created_at', 'Created', 'date', { readonly: true }),
   ],
   campaigns: [
@@ -73,6 +75,7 @@ const BUILTIN = {
     P('last_reported', 'Last Reported', 'date', { dv: true }),
     P('am_owner_ids', 'AM Owner', 'people', { source: 'employees', dv: true }),
     P('notes', 'Notes', 'text', { multiline: true }),
+    P('created_by', 'Created by', 'person', { source: 'employees', readonly: true }),
     P('created_at', 'Created', 'date', { readonly: true }),
   ],
 }

@@ -61,264 +61,268 @@ INSERT INTO ad_campaigns (id, name, client_id, am_owner_ids, advertiser_ids, sta
 
 SELECT setval(pg_get_serial_sequence('ad_campaigns', 'id'), (SELECT max(id) FROM ad_campaigns));
 
-INSERT INTO tasks (title, client_id, campaign_id, stage, priority, department, task_type, assigned_to, deadline, description,
+INSERT INTO tasks (title, client_id, campaign_id, stage, priority, department, task_type, assigned_to, deadline, internal_deadline, description,
    bounce_internal, bounce_client, rev_internal, rev_client, delivered_at, forwarded_at, forwarded_by, created_by, created_at) VALUES
-  ('ESB Banner Set — Facebook', 'c1000000-0000-0000-0000-000000000002', NULL, 'Designing', 'P2', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-25', 'Post/Design for ESB Group.
+  ('ESB Banner Set — Facebook', 'c1000000-0000-0000-0000-000000000002', NULL, 'Designing', 'P2', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-25', '2026-11-23', 'Post/Design for ESB Group.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000005', now() - interval '9 days'),
-  ('ESB Story Template', 'c1000000-0000-0000-0000-000000000002', NULL, 'Internal Review', 'P3', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-28', 'Story for ESB Group.
+  ('ESB Story Template', 'c1000000-0000-0000-0000-000000000002', NULL, 'Internal Review', 'P3', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-28', '2026-11-26', 'Story for ESB Group.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000005', now() - interval '9 days'),
-  ('ESB Carousel — Product Line', 'c1000000-0000-0000-0000-000000000002', NULL, 'Sent to client', 'P2', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-21', 'Post/Design for ESB Group.
+  ('ESB Carousel — Product Line', 'c1000000-0000-0000-0000-000000000002', NULL, 'Sent to client', 'P2', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-21', '2026-11-19', 'Post/Design for ESB Group.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000005', now() - interval '9 days'),
-  ('ESB Copy — Georgian', 'c1000000-0000-0000-0000-000000000002', NULL, 'Not started', 'P4', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], NULL, 'Copy for ESB Group.
+  ('ESB Copy — Georgian', 'c1000000-0000-0000-0000-000000000002', NULL, 'Not started', 'P4', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], '2026-12-05', '2026-12-03', 'Copy for ESB Group.
 Key message, sizes / duration, references and tone of voice go here.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000005', now() - interval '9 days'),
-  ('ESB Product Reel', 'c1000000-0000-0000-0000-000000000002', NULL, 'Editing', 'P2', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-30', 'Reel for ESB Group.
+  ('ESB Product Reel', 'c1000000-0000-0000-0000-000000000002', NULL, 'Editing', 'P2', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-30', '2026-11-28', 'Reel for ESB Group.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000005', now() - interval '9 days'),
-  ('ESB Hero Video 30s', 'c1000000-0000-0000-0000-000000000002', NULL, 'Motion', 'P1', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009','e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-22', 'Video for ESB Group.
+  ('ESB Hero Video 30s', 'c1000000-0000-0000-0000-000000000002', NULL, 'Motion', 'P1', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009','e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-22', '2026-11-20', 'Video for ESB Group.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000005', now() - interval '9 days'),
-  ('Domenebi — Hero Video', 'c1000000-0000-0000-0000-000000000009', NULL, 'Motion', 'P1', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-22', 'Video for Domenebi.ge.
+  ('Domenebi — Hero Video', 'c1000000-0000-0000-0000-000000000009', NULL, 'Motion', 'P1', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-22', '2026-11-20', 'Video for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('Domenebi — Reel 15s', 'c1000000-0000-0000-0000-000000000009', NULL, 'Editing', 'P1', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-18', 'Reel for Domenebi.ge.
+  ('Domenebi — Reel 15s', 'c1000000-0000-0000-0000-000000000009', NULL, 'Editing', 'P1', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-18', '2026-11-16', 'Reel for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('Domenebi — Story Ad Set', 'c1000000-0000-0000-0000-000000000009', NULL, 'Designing', 'P2', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-24', 'Story for Domenebi.ge.
+  ('Domenebi — Story Ad Set', 'c1000000-0000-0000-0000-000000000009', NULL, 'Designing', 'P2', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-24', '2026-11-22', 'Story for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('Domenebi — Copy Headlines', 'c1000000-0000-0000-0000-000000000009', NULL, 'Bounced', 'P1', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], '2026-11-17', 'Copy for Domenebi.ge.
+  ('Domenebi — Copy Headlines', 'c1000000-0000-0000-0000-000000000009', NULL, 'Bounced', 'P1', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], '2026-11-17', '2026-11-15', 'Copy for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.', true, false, 2, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('Domenebi — Thumbnails x6', 'c1000000-0000-0000-0000-000000000009', NULL, 'Sent to client', 'P2', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-21', 'Post/Design for Domenebi.ge.
+  ('Domenebi — Thumbnails x6', 'c1000000-0000-0000-0000-000000000009', NULL, 'Sent to client', 'P2', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-21', '2026-11-19', 'Post/Design for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('Domenebi — Long-form Video', 'c1000000-0000-0000-0000-000000000009', 763, 'Delivered', 'P2', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Video for Domenebi.ge.
+  ('Domenebi — Long-form Video', 'c1000000-0000-0000-0000-000000000009', 763, 'Delivered', 'P2', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-18', '2026-11-16', 'Video for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-11-18T12:00:00+04', now() - interval '0 days', 'e1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('Cybersquatting — Explainer Copy', 'c1000000-0000-0000-0000-000000000009', NULL, 'Not started', 'P3', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], '2026-11-27', 'Copy for Domenebi.ge.
+  ('Cybersquatting — Explainer Copy', 'c1000000-0000-0000-0000-000000000009', NULL, 'Not started', 'P3', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], '2026-11-27', '2026-11-25', 'Copy for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('Cybersquatting — Static Ads', 'c1000000-0000-0000-0000-000000000009', NULL, 'Designing', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-26', 'Post/Design for Domenebi.ge.
+  ('Cybersquatting — Static Ads', 'c1000000-0000-0000-0000-000000000009', NULL, 'Designing', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-26', '2026-11-24', 'Post/Design for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('BrightRoad — Key Visual', 'c1000000-0000-0000-0000-000000000016', NULL, 'Internal Review', 'P1', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-20', 'Post/Design for BrightRoad.
+  ('BrightRoad — Key Visual', 'c1000000-0000-0000-0000-000000000016', NULL, 'Internal Review', 'P1', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-20', '2026-11-18', 'Post/Design for BrightRoad.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 1, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000006', now() - interval '9 days'),
-  ('BrightRoad — Campaign Video', 'c1000000-0000-0000-0000-000000000016', NULL, 'Motion', 'P1', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009','e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-21', 'Video for BrightRoad.
+  ('BrightRoad — Campaign Video', 'c1000000-0000-0000-0000-000000000016', NULL, 'Motion', 'P1', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009','e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-21', '2026-11-19', 'Video for BrightRoad.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000006', now() - interval '9 days'),
-  ('BrightRoad — Story Pack x4', 'c1000000-0000-0000-0000-000000000016', NULL, 'Not started', 'P3', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-28', 'Story for BrightRoad.
+  ('BrightRoad — Story Pack x4', 'c1000000-0000-0000-0000-000000000016', NULL, 'Not started', 'P3', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-28', '2026-11-26', 'Story for BrightRoad.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000006', now() - interval '9 days'),
-  ('BrightRoad — Site Shoot', 'c1000000-0000-0000-0000-000000000016', NULL, 'Filming', 'P2', 'Production', 'Photo', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-23', 'Photo for BrightRoad.
+  ('BrightRoad — Site Shoot', 'c1000000-0000-0000-0000-000000000016', NULL, 'Filming', 'P2', 'Production', 'Photo', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-23', '2026-11-21', 'Photo for BrightRoad.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000006', now() - interval '9 days'),
-  ('BrightRoad — Presentation Video', 'c1000000-0000-0000-0000-000000000016', NULL, 'Shoot Readiness', 'P2', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-12-02', 'Video for BrightRoad.
+  ('BrightRoad — Presentation Video', 'c1000000-0000-0000-0000-000000000016', NULL, 'Shoot Readiness', 'P2', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-12-02', '2026-11-30', 'Video for BrightRoad.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000006', now() - interval '9 days'),
-  ('BrightRoad — Presentation Copy', 'c1000000-0000-0000-0000-000000000016', 586, 'Delivered', 'P3', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], NULL, 'Copy for BrightRoad.
+  ('BrightRoad — Presentation Copy', 'c1000000-0000-0000-0000-000000000016', 586, 'Delivered', 'P3', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], '2026-11-14', '2026-11-12', 'Copy for BrightRoad.
 Key message, sizes / duration, references and tone of voice go here.', false, false, 0, 0, '2026-11-14T12:00:00+04', now() - interval '3 days', 'e1000000-0000-0000-0000-000000000006', 'e1000000-0000-0000-0000-000000000006', now() - interval '9 days'),
-  ('Maudi — Hero Visual', 'c1000000-0000-0000-0000-000000000014', 430, 'Delivered', 'P2', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Maudi Residence.
+  ('Maudi — Hero Visual', 'c1000000-0000-0000-0000-000000000014', 430, 'Delivered', 'P2', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-10', '2026-11-08', 'Post/Design for Maudi Residence.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-11-10T12:00:00+04', now() - interval '3 days', 'e1000000-0000-0000-0000-000000000004', 'e1000000-0000-0000-0000-000000000004', now() - interval '9 days'),
-  ('Maudi — Reel Edit', 'c1000000-0000-0000-0000-000000000014', NULL, 'Sent to client', 'P2', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-22', 'Reel for Maudi Residence.
+  ('Maudi — Reel Edit', 'c1000000-0000-0000-0000-000000000014', NULL, 'Sent to client', 'P2', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-22', '2026-11-20', 'Reel for Maudi Residence.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000004', now() - interval '9 days'),
-  ('Maudi — Arrival Video', 'c1000000-0000-0000-0000-000000000014', NULL, 'Editing', 'P2', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-26', 'Video for Maudi Residence.
+  ('Maudi — Arrival Video', 'c1000000-0000-0000-0000-000000000014', NULL, 'Editing', 'P2', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-26', '2026-11-24', 'Video for Maudi Residence.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000004', now() - interval '9 days'),
-  ('Maudi — OOH Billboard', 'c1000000-0000-0000-0000-000000000014', NULL, 'Archive', 'P4', 'Design', 'OOH', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'OOH for Maudi Residence.
+  ('Maudi — OOH Billboard', 'c1000000-0000-0000-0000-000000000014', NULL, 'Archive', 'P4', 'Design', 'OOH', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-10-28', '2026-10-26', 'OOH for Maudi Residence.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-10-28T12:00:00+04', NULL, NULL, 'e1000000-0000-0000-0000-000000000004', now() - interval '9 days'),
-  ('Maudi — Story Pack', 'c1000000-0000-0000-0000-000000000014', NULL, 'Bounced', 'P2', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-19', 'Story for Maudi Residence.
+  ('Maudi — Story Pack', 'c1000000-0000-0000-0000-000000000014', NULL, 'Bounced', 'P2', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-19', '2026-11-17', 'Story for Maudi Residence.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, true, 0, 1, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000004', now() - interval '9 days'),
-  ('Istoria — Feed Post x4', 'c1000000-0000-0000-0000-000000000004', NULL, 'Designing', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-26', 'Post/Design for Restaurant Istoria.
+  ('Istoria — Feed Post x4', 'c1000000-0000-0000-0000-000000000004', NULL, 'Designing', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-26', '2026-11-24', 'Post/Design for Restaurant Istoria.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000003', now() - interval '9 days'),
-  ('Istoria — Breakfast Reel', 'c1000000-0000-0000-0000-000000000004', NULL, 'Not started', 'P3', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-12-01', 'Reel for Restaurant Istoria.
+  ('Istoria — Breakfast Reel', 'c1000000-0000-0000-0000-000000000004', NULL, 'Not started', 'P3', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-12-01', '2026-11-29', 'Reel for Restaurant Istoria.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000003', now() - interval '9 days'),
-  ('Contrust — Phase 2 Video', 'c1000000-0000-0000-0000-000000000012', NULL, 'Editing', 'P2', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-24', 'Video for Contrust.
+  ('Contrust — Phase 2 Video', 'c1000000-0000-0000-0000-000000000012', NULL, 'Editing', 'P2', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-24', '2026-11-22', 'Video for Contrust.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('Contrust — Story Pack', 'c1000000-0000-0000-0000-000000000012', NULL, 'Not started', 'P3', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Story for Contrust.
+  ('Contrust — Story Pack', 'c1000000-0000-0000-0000-000000000012', NULL, 'Not started', 'P3', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-12-05', '2026-12-03', 'Story for Contrust.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('Contrust — Headlines', 'c1000000-0000-0000-0000-000000000012', NULL, 'Approved', 'P3', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], NULL, 'Copy for Contrust.
+  ('Contrust — Headlines', 'c1000000-0000-0000-0000-000000000012', NULL, 'Approved', 'P3', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], '2026-12-05', '2026-12-03', 'Copy for Contrust.
 Key message, sizes / duration, references and tone of voice go here.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('Pillar — Shoot Plan', 'c1000000-0000-0000-0000-000000000015', NULL, 'Shoot Readiness', 'P2', 'Production', 'Photo', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-30', 'Photo for Pillar Samgori.
+  ('Pillar — Shoot Plan', 'c1000000-0000-0000-0000-000000000015', NULL, 'Shoot Readiness', 'P2', 'Production', 'Photo', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-30', '2026-11-28', 'Photo for Pillar Samgori.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('Pillar — Tower Walkthrough', 'c1000000-0000-0000-0000-000000000015', 440, 'Delivered', 'P2', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Video for Pillar Samgori.
+  ('Pillar — Tower Walkthrough', 'c1000000-0000-0000-0000-000000000015', 440, 'Delivered', 'P2', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-06', '2026-11-04', 'Video for Pillar Samgori.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-11-06T12:00:00+04', now() - interval '3 days', 'e1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('Mkhatvrebi — Location Story x3', 'c1000000-0000-0000-0000-000000000013', NULL, 'Designing', 'P2', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-25', 'Story for Mkhatvrebi Developments (Gelovani).
+  ('Mkhatvrebi — Location Story x3', 'c1000000-0000-0000-0000-000000000013', NULL, 'Designing', 'P2', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-25', '2026-11-23', 'Story for Mkhatvrebi Developments (Gelovani).
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('Mkhatvrebi — Teaser', 'c1000000-0000-0000-0000-000000000013', NULL, 'Motion', 'P3', 'Production', 'Animation', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-29', 'Animation for Mkhatvrebi Developments (Gelovani).
+  ('Mkhatvrebi — Teaser', 'c1000000-0000-0000-0000-000000000013', NULL, 'Motion', 'P3', 'Production', 'Animation', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-29', '2026-11-27', 'Animation for Mkhatvrebi Developments (Gelovani).
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000002', now() - interval '9 days'),
-  ('Grande — LinkedIn Banner', 'c1000000-0000-0000-0000-000000000003', NULL, 'Archive', 'P4', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Grande Group.
+  ('Grande — LinkedIn Banner', 'c1000000-0000-0000-0000-000000000003', NULL, 'Archive', 'P4', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-03', '2026-11-01', 'Post/Design for Grande Group.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-11-03T12:00:00+04', NULL, NULL, 'e1000000-0000-0000-0000-000000000001', now() - interval '9 days'),
-  ('Grande — Feed Post Copy', 'c1000000-0000-0000-0000-000000000003', NULL, 'Internal Review', 'P3', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], '2026-11-20', 'Copy for Grande Group.
+  ('Grande — Feed Post Copy', 'c1000000-0000-0000-0000-000000000003', NULL, 'Internal Review', 'P3', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], '2026-11-20', '2026-11-18', 'Copy for Grande Group.
 Key message, sizes / duration, references and tone of voice go here.', false, false, 0, 0, NULL, NULL, NULL, 'e1000000-0000-0000-0000-000000000001', now() - interval '9 days'),
-  ('Kreston — Training Video', 'c1000000-0000-0000-0000-000000000001', NULL, 'Archive', 'P4', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Video for კრესტონი.
+  ('Kreston — Training Video', 'c1000000-0000-0000-0000-000000000001', NULL, 'Archive', 'P4', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-09-22', '2026-09-20', 'Video for კრესტონი.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-09-22T12:00:00+04', NULL, NULL, 'e1000000-0000-0000-0000-000000000001', now() - interval '9 days');
 
-INSERT INTO tasks (title, client_id, campaign_id, stage, priority, department, task_type, assigned_to, deadline, description,
+INSERT INTO tasks (title, client_id, campaign_id, stage, priority, department, task_type, assigned_to, deadline, internal_deadline, description,
    bounce_internal, bounce_client, rev_internal, rev_client, delivered_at, forwarded_at, forwarded_by, created_by, created_at) VALUES
-  ('Restaurant — Post/Design #1', 'c1000000-0000-0000-0000-000000000004', NULL, 'Archive', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Restaurant Istoria.
+  ('Restaurant — Post/Design #1', 'c1000000-0000-0000-0000-000000000004', NULL, 'Archive', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-09-11', '2026-09-10', 'Post/Design for Restaurant Istoria.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-09-11T15:08:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000003', '2026-09-03T15:08:00.000Z'),
-  ('ტექინსპექტირება — Post/Design #2', 'c1000000-0000-0000-0000-000000000006', 470, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for ტექინსპექტირება უსაფრთხოებისთვის.
+  ('ტექინსპექტირება — Post/Design #2', 'c1000000-0000-0000-0000-000000000006', 470, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-09-24', '2026-09-23', 'Post/Design for ტექინსპექტირება უსაფრთხოებისთვის.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 1, 1, '2026-09-24T10:55:00.000Z', '2026-09-25T10:55:00.000Z', 'e1000000-0000-0000-0000-000000000003', 'e1000000-0000-0000-0000-000000000003', '2026-09-12T10:55:00.000Z'),
-  ('ტექინსპექტირება — Reel #3', 'c1000000-0000-0000-0000-000000000006', NULL, 'Archive', 'P3', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Reel for ტექინსპექტირება უსაფრთხოებისთვის.
+  ('ტექინსპექტირება — Reel #3', 'c1000000-0000-0000-0000-000000000006', NULL, 'Archive', 'P3', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-08-14', '2026-08-13', 'Reel for ტექინსპექტირება უსაფრთხოებისთვის.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-08-14T10:58:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000003', '2026-08-06T10:58:00.000Z'),
-  ('Pillar — Post/Design #4', 'c1000000-0000-0000-0000-000000000015', 440, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Pillar Samgori.
+  ('Pillar — Post/Design #4', 'c1000000-0000-0000-0000-000000000015', 440, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-10-22', '2026-10-21', 'Post/Design for Pillar Samgori.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 1, '2026-10-22T08:27:00.000Z', '2026-10-23T08:27:00.000Z', 'e1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', '2026-10-14T08:27:00.000Z'),
-  ('Mkhatvrebi — Video #5', 'c1000000-0000-0000-0000-000000000013', NULL, 'Archive', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Video for Mkhatvrebi Developments (Gelovani).
+  ('Mkhatvrebi — Video #5', 'c1000000-0000-0000-0000-000000000013', NULL, 'Archive', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-09-29', '2026-09-28', 'Video for Mkhatvrebi Developments (Gelovani).
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 1, 0, '2026-09-29T11:16:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000002', '2026-09-19T11:16:00.000Z'),
-  ('Chreli — Reel #6', 'c1000000-0000-0000-0000-000000000007', NULL, 'Delivered', 'P3', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Reel for Chreli Abano.
+  ('Chreli — Reel #6', 'c1000000-0000-0000-0000-000000000007', NULL, 'Delivered', 'P3', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-09', '2026-11-08', 'Reel for Chreli Abano.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-11-09T15:06:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000003', '2026-10-31T15:06:00.000Z'),
-  ('ESB — Animation #7', 'c1000000-0000-0000-0000-000000000002', NULL, 'Delivered', 'P3', 'Production', 'Animation', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Animation for ESB Group.
+  ('ESB — Animation #7', 'c1000000-0000-0000-0000-000000000002', NULL, 'Delivered', 'P3', 'Production', 'Animation', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-08-12', '2026-08-11', 'Animation for ESB Group.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 1, '2026-08-12T11:35:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000005', '2026-08-01T11:35:00.000Z'),
-  ('Contrust — Video #8', 'c1000000-0000-0000-0000-000000000012', NULL, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Video for Contrust.
+  ('Contrust — Video #8', 'c1000000-0000-0000-0000-000000000012', NULL, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-08-11', '2026-08-10', 'Video for Contrust.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-08-11T11:31:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000002', '2026-08-08T11:31:00.000Z'),
-  ('Domenebi.ge — Reel #9', 'c1000000-0000-0000-0000-000000000009', 688, 'Delivered', 'P3', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Reel for Domenebi.ge.
+  ('Domenebi.ge — Reel #9', 'c1000000-0000-0000-0000-000000000009', 688, 'Delivered', 'P3', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-08-10', '2026-08-09', 'Reel for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-08-10T11:37:00.000Z', '2026-08-11T11:37:00.000Z', 'e1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', '2026-08-02T11:37:00.000Z'),
-  ('Mkhatvrebi — Photo #10', 'c1000000-0000-0000-0000-000000000013', 455, 'Delivered', 'P3', 'Production', 'Photo', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Photo for Mkhatvrebi Developments (Gelovani).
+  ('Mkhatvrebi — Photo #10', 'c1000000-0000-0000-0000-000000000013', 455, 'Delivered', 'P3', 'Production', 'Photo', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-09-01', '2026-08-31', 'Photo for Mkhatvrebi Developments (Gelovani).
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-09-01T12:13:00.000Z', '2026-09-02T12:13:00.000Z', 'e1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', '2026-08-26T12:13:00.000Z'),
-  ('BrightRoad — Video #11', 'c1000000-0000-0000-0000-000000000016', NULL, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Video for BrightRoad.
+  ('BrightRoad — Video #11', 'c1000000-0000-0000-0000-000000000016', NULL, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-08-25', '2026-08-24', 'Video for BrightRoad.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 1, '2026-08-25T10:55:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000006', '2026-08-19T10:55:00.000Z'),
-  ('Domenebi.ge — Video #12', 'c1000000-0000-0000-0000-000000000009', NULL, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Video for Domenebi.ge.
+  ('Domenebi.ge — Video #12', 'c1000000-0000-0000-0000-000000000009', NULL, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-08-24', '2026-08-23', 'Video for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 1, '2026-08-24T14:45:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000002', '2026-08-17T14:45:00.000Z'),
-  ('ESB — Video #13', 'c1000000-0000-0000-0000-000000000002', NULL, 'Archive', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Video for ESB Group.
+  ('ESB — Video #13', 'c1000000-0000-0000-0000-000000000002', NULL, 'Archive', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-09-09', '2026-09-08', 'Video for ESB Group.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 2, 0, '2026-09-09T09:22:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000005', '2026-09-05T09:22:00.000Z'),
-  ('Pillar — Post/Design #14', 'c1000000-0000-0000-0000-000000000015', 440, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Pillar Samgori.
+  ('Pillar — Post/Design #14', 'c1000000-0000-0000-0000-000000000015', 440, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-09-09', '2026-09-08', 'Post/Design for Pillar Samgori.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 1, 0, '2026-09-09T10:40:00.000Z', '2026-09-10T10:40:00.000Z', 'e1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', '2026-09-06T10:40:00.000Z'),
-  ('Maudi — Reel #15', 'c1000000-0000-0000-0000-000000000014', 435, 'Delivered', 'P3', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Reel for Maudi Residence.
+  ('Maudi — Reel #15', 'c1000000-0000-0000-0000-000000000014', 435, 'Delivered', 'P3', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-01', '2026-10-31', 'Reel for Maudi Residence.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 1, 0, '2026-11-01T15:57:00.000Z', '2026-11-02T15:57:00.000Z', 'e1000000-0000-0000-0000-000000000004', 'e1000000-0000-0000-0000-000000000004', '2026-10-23T15:57:00.000Z'),
-  ('Domenebi.ge — Post/Design #16', 'c1000000-0000-0000-0000-000000000009', 474, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Domenebi.ge.
+  ('Domenebi.ge — Post/Design #16', 'c1000000-0000-0000-0000-000000000009', 474, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-09-28', '2026-09-27', 'Post/Design for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-09-28T09:54:00.000Z', '2026-09-29T09:54:00.000Z', 'e1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', '2026-09-19T09:54:00.000Z'),
-  ('ESB — Photo #17', 'c1000000-0000-0000-0000-000000000002', NULL, 'Delivered', 'P3', 'Production', 'Photo', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Photo for ESB Group.
+  ('ESB — Photo #17', 'c1000000-0000-0000-0000-000000000002', NULL, 'Delivered', 'P3', 'Production', 'Photo', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-09-16', '2026-09-15', 'Photo for ESB Group.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-09-16T11:33:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000005', '2026-09-04T11:33:00.000Z'),
-  ('Domenebi.ge — Post/Design #18', 'c1000000-0000-0000-0000-000000000009', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Domenebi.ge.
+  ('Domenebi.ge — Post/Design #18', 'c1000000-0000-0000-0000-000000000009', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-10-16', '2026-10-15', 'Post/Design for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-10-16T11:16:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000002', '2026-10-13T11:16:00.000Z'),
-  ('Domenebi.ge — Photo #19', 'c1000000-0000-0000-0000-000000000009', NULL, 'Delivered', 'P3', 'Production', 'Photo', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Photo for Domenebi.ge.
+  ('Domenebi.ge — Photo #19', 'c1000000-0000-0000-0000-000000000009', NULL, 'Delivered', 'P3', 'Production', 'Photo', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-08-22', '2026-08-21', 'Photo for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-08-22T13:31:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000002', '2026-08-16T13:31:00.000Z'),
-  ('ESB — Animation #20', 'c1000000-0000-0000-0000-000000000002', 410, 'Delivered', 'P3', 'Production', 'Animation', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Animation for ESB Group.
+  ('ESB — Animation #20', 'c1000000-0000-0000-0000-000000000002', 410, 'Delivered', 'P3', 'Production', 'Animation', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-10-03', '2026-10-02', 'Animation for ESB Group.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-10-03T09:43:00.000Z', '2026-10-04T09:43:00.000Z', 'e1000000-0000-0000-0000-000000000005', 'e1000000-0000-0000-0000-000000000005', '2026-09-28T09:43:00.000Z'),
-  ('BrightRoad — Reel #21', 'c1000000-0000-0000-0000-000000000016', 586, 'Delivered', 'P3', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Reel for BrightRoad.
+  ('BrightRoad — Reel #21', 'c1000000-0000-0000-0000-000000000016', 586, 'Delivered', 'P3', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-10-31', '2026-10-30', 'Reel for BrightRoad.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 1, 0, '2026-10-31T13:28:00.000Z', '2026-11-01T13:28:00.000Z', 'e1000000-0000-0000-0000-000000000006', 'e1000000-0000-0000-0000-000000000006', '2026-10-25T13:28:00.000Z'),
-  ('ESB — Reel #22', 'c1000000-0000-0000-0000-000000000002', 411, 'Delivered', 'P3', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Reel for ESB Group.
+  ('ESB — Reel #22', 'c1000000-0000-0000-0000-000000000002', 411, 'Delivered', 'P3', 'Production', 'Reel', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-10-27', '2026-10-26', 'Reel for ESB Group.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 1, '2026-10-27T13:00:00.000Z', '2026-10-28T13:00:00.000Z', 'e1000000-0000-0000-0000-000000000005', 'e1000000-0000-0000-0000-000000000005', '2026-10-20T13:00:00.000Z'),
-  ('Chreli — Story #23', 'c1000000-0000-0000-0000-000000000007', NULL, 'Delivered', 'P3', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Story for Chreli Abano.
+  ('Chreli — Story #23', 'c1000000-0000-0000-0000-000000000007', NULL, 'Delivered', 'P3', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-10-25', '2026-10-24', 'Story for Chreli Abano.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-10-25T13:58:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000003', '2026-10-20T13:58:00.000Z'),
-  ('Chreli — Post/Design #24', 'c1000000-0000-0000-0000-000000000007', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Chreli Abano.
+  ('Chreli — Post/Design #24', 'c1000000-0000-0000-0000-000000000007', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-10-29', '2026-10-28', 'Post/Design for Chreli Abano.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-10-29T11:25:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000003', '2026-10-25T11:25:00.000Z'),
-  ('Domenebi.ge — Animation #25', 'c1000000-0000-0000-0000-000000000009', 474, 'Delivered', 'P3', 'Production', 'Animation', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Animation for Domenebi.ge.
+  ('Domenebi.ge — Animation #25', 'c1000000-0000-0000-0000-000000000009', 474, 'Delivered', 'P3', 'Production', 'Animation', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-10-30', '2026-10-29', 'Animation for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-10-30T15:23:00.000Z', '2026-10-31T15:23:00.000Z', 'e1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', '2026-10-25T15:23:00.000Z'),
-  ('Contrust — Video #26', 'c1000000-0000-0000-0000-000000000012', 450, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Video for Contrust.
+  ('Contrust — Video #26', 'c1000000-0000-0000-0000-000000000012', 450, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-09-19', '2026-09-18', 'Video for Contrust.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-09-19T08:40:00.000Z', '2026-09-20T08:40:00.000Z', 'e1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', '2026-09-07T08:40:00.000Z'),
-  ('Maudi — Animation #27', 'c1000000-0000-0000-0000-000000000014', 435, 'Delivered', 'P3', 'Production', 'Animation', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Animation for Maudi Residence.
+  ('Maudi — Animation #27', 'c1000000-0000-0000-0000-000000000014', 435, 'Delivered', 'P3', 'Production', 'Animation', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-09-16', '2026-09-15', 'Animation for Maudi Residence.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 1, '2026-09-16T09:25:00.000Z', '2026-09-17T09:25:00.000Z', 'e1000000-0000-0000-0000-000000000004', 'e1000000-0000-0000-0000-000000000004', '2026-09-12T09:25:00.000Z'),
-  ('Mkhatvrebi — Photo #28', 'c1000000-0000-0000-0000-000000000013', 455, 'Delivered', 'P3', 'Production', 'Photo', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Photo for Mkhatvrebi Developments (Gelovani).
+  ('Mkhatvrebi — Photo #28', 'c1000000-0000-0000-0000-000000000013', 455, 'Delivered', 'P3', 'Production', 'Photo', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-08-23', '2026-08-22', 'Photo for Mkhatvrebi Developments (Gelovani).
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-08-23T10:16:00.000Z', '2026-08-24T10:16:00.000Z', 'e1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', '2026-08-13T10:16:00.000Z'),
-  ('Mkhatvrebi — Video #29', 'c1000000-0000-0000-0000-000000000013', NULL, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Video for Mkhatvrebi Developments (Gelovani).
+  ('Mkhatvrebi — Video #29', 'c1000000-0000-0000-0000-000000000013', NULL, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-09-10', '2026-09-09', 'Video for Mkhatvrebi Developments (Gelovani).
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 1, 0, '2026-09-10T08:30:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000002', '2026-08-29T08:30:00.000Z'),
-  ('Contrust — Video #30', 'c1000000-0000-0000-0000-000000000012', 450, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Video for Contrust.
+  ('Contrust — Video #30', 'c1000000-0000-0000-0000-000000000012', 450, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-10-16', '2026-10-15', 'Video for Contrust.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-10-16T15:50:00.000Z', '2026-10-17T15:50:00.000Z', 'e1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', '2026-10-05T15:50:00.000Z'),
-  ('Grande — Video #31', 'c1000000-0000-0000-0000-000000000003', NULL, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Video for Grande Group.
+  ('Grande — Video #31', 'c1000000-0000-0000-0000-000000000003', NULL, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-08-23', '2026-08-22', 'Video for Grande Group.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 1, '2026-08-23T08:09:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000001', '2026-08-17T08:09:00.000Z'),
-  ('Domenebi.ge — Post/Design #32', 'c1000000-0000-0000-0000-000000000009', NULL, 'Archive', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Domenebi.ge.
+  ('Domenebi.ge — Post/Design #32', 'c1000000-0000-0000-0000-000000000009', NULL, 'Archive', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-11', '2026-11-10', 'Post/Design for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-11-11T09:22:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000002', '2026-11-01T09:22:00.000Z'),
-  ('Restaurant — Post/Design #33', 'c1000000-0000-0000-0000-000000000004', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Restaurant Istoria.
+  ('Restaurant — Post/Design #33', 'c1000000-0000-0000-0000-000000000004', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-09-16', '2026-09-15', 'Post/Design for Restaurant Istoria.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 2, 0, '2026-09-16T12:25:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000003', '2026-09-11T12:25:00.000Z'),
-  ('BrightRoad — Video #34', 'c1000000-0000-0000-0000-000000000016', NULL, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Video for BrightRoad.
+  ('BrightRoad — Video #34', 'c1000000-0000-0000-0000-000000000016', NULL, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-08-05', '2026-08-04', 'Video for BrightRoad.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 1, 0, '2026-08-05T14:03:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000006', '2026-07-30T14:03:00.000Z'),
-  ('Kinge — Post/Design #35', 'c1000000-0000-0000-0000-000000000008', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Kinge Erekles Bath.
+  ('Kinge — Post/Design #35', 'c1000000-0000-0000-0000-000000000008', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-10-23', '2026-10-22', 'Post/Design for Kinge Erekles Bath.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-10-23T10:12:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000003', '2026-10-14T10:12:00.000Z'),
-  ('Chreli — Post/Design #36', 'c1000000-0000-0000-0000-000000000007', NULL, 'Archive', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Chreli Abano.
+  ('Chreli — Post/Design #36', 'c1000000-0000-0000-0000-000000000007', NULL, 'Archive', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-09-17', '2026-09-16', 'Post/Design for Chreli Abano.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 1, '2026-09-17T14:07:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000003', '2026-09-09T14:07:00.000Z'),
-  ('აბანოთუბანი — Post/Design #37', 'c1000000-0000-0000-0000-000000000005', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for აბანოთუბანი ჯგუფი.
+  ('აბანოთუბანი — Post/Design #37', 'c1000000-0000-0000-0000-000000000005', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-10-20', '2026-10-19', 'Post/Design for აბანოთუბანი ჯგუფი.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 2, 0, '2026-10-20T12:17:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000003', '2026-10-11T12:17:00.000Z'),
-  ('ტექინსპექტირება — Photo #38', 'c1000000-0000-0000-0000-000000000006', 470, 'Delivered', 'P3', 'Production', 'Photo', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Photo for ტექინსპექტირება უსაფრთხოებისთვის.
+  ('ტექინსპექტირება — Photo #38', 'c1000000-0000-0000-0000-000000000006', 470, 'Delivered', 'P3', 'Production', 'Photo', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-08-04', '2026-08-03', 'Photo for ტექინსპექტირება უსაფრთხოებისთვის.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-08-04T08:31:00.000Z', '2026-08-05T08:31:00.000Z', 'e1000000-0000-0000-0000-000000000003', 'e1000000-0000-0000-0000-000000000003', '2026-07-24T08:31:00.000Z'),
-  ('აბანოთუბანი — Story #39', 'c1000000-0000-0000-0000-000000000005', NULL, 'Delivered', 'P3', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Story for აბანოთუბანი ჯგუფი.
+  ('აბანოთუბანი — Story #39', 'c1000000-0000-0000-0000-000000000005', NULL, 'Delivered', 'P3', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-08-31', '2026-08-30', 'Story for აბანოთუბანი ჯგუფი.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 1, 0, '2026-08-31T15:07:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000003', '2026-08-28T15:07:00.000Z'),
-  ('Domenebi.ge — Video #40', 'c1000000-0000-0000-0000-000000000009', 473, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Video for Domenebi.ge.
+  ('Domenebi.ge — Video #40', 'c1000000-0000-0000-0000-000000000009', 473, 'Delivered', 'P3', 'Production', 'Video', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-10-17', '2026-10-16', 'Video for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 1, 0, '2026-10-17T11:29:00.000Z', '2026-10-18T11:29:00.000Z', 'e1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', '2026-10-05T11:29:00.000Z'),
-  ('Domenebi.ge — Story #41', 'c1000000-0000-0000-0000-000000000009', NULL, 'Delivered', 'P3', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Story for Domenebi.ge.
+  ('Domenebi.ge — Story #41', 'c1000000-0000-0000-0000-000000000009', NULL, 'Delivered', 'P3', 'Design', 'Story', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-09-30', '2026-09-29', 'Story for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 2, 0, '2026-09-30T11:31:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000002', '2026-09-18T11:31:00.000Z'),
-  ('Domenebi.ge — Post/Design #42', 'c1000000-0000-0000-0000-000000000009', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Domenebi.ge.
+  ('Domenebi.ge — Post/Design #42', 'c1000000-0000-0000-0000-000000000009', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-10-23', '2026-10-22', 'Post/Design for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-10-23T09:36:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000002', '2026-10-14T09:36:00.000Z'),
-  ('ტექინსპექტირება — Copy #43', 'c1000000-0000-0000-0000-000000000006', NULL, 'Delivered', 'P3', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], NULL, 'Copy for ტექინსპექტირება უსაფრთხოებისთვის.
+  ('ტექინსპექტირება — Copy #43', 'c1000000-0000-0000-0000-000000000006', NULL, 'Delivered', 'P3', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], '2026-11-04', '2026-11-03', 'Copy for ტექინსპექტირება უსაფრთხოებისთვის.
 Key message, sizes / duration, references and tone of voice go here.', false, false, 0, 0, '2026-11-04T14:42:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000003', '2026-10-31T14:42:00.000Z'),
-  ('აბანოთუბანი — Post/Design #44', 'c1000000-0000-0000-0000-000000000005', NULL, 'Archive', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for აბანოთუბანი ჯგუფი.
+  ('აბანოთუბანი — Post/Design #44', 'c1000000-0000-0000-0000-000000000005', NULL, 'Archive', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-09-25', '2026-09-24', 'Post/Design for აბანოთუბანი ჯგუფი.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-09-25T08:10:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000003', '2026-09-19T08:10:00.000Z'),
-  ('Domenebi.ge — Copy #45', 'c1000000-0000-0000-0000-000000000009', 473, 'Delivered', 'P3', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], NULL, 'Copy for Domenebi.ge.
+  ('Domenebi.ge — Copy #45', 'c1000000-0000-0000-0000-000000000009', 473, 'Delivered', 'P3', 'Copy', 'Copy', ARRAY['e1000000-0000-0000-0000-000000000010']::uuid[], '2026-10-11', '2026-10-10', 'Copy for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.', false, false, 0, 0, '2026-10-11T13:53:00.000Z', '2026-10-12T13:53:00.000Z', 'e1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', '2026-09-30T13:53:00.000Z'),
-  ('Chreli — Animation #46', 'c1000000-0000-0000-0000-000000000007', NULL, 'Delivered', 'P3', 'Production', 'Animation', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Animation for Chreli Abano.
+  ('Chreli — Animation #46', 'c1000000-0000-0000-0000-000000000007', NULL, 'Delivered', 'P3', 'Production', 'Animation', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-10-18', '2026-10-17', 'Animation for Chreli Abano.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-10-18T15:00:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000003', '2026-10-09T15:00:00.000Z'),
-  ('Mkhatvrebi — Post/Design #47', 'c1000000-0000-0000-0000-000000000013', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Mkhatvrebi Developments (Gelovani).
+  ('Mkhatvrebi — Post/Design #47', 'c1000000-0000-0000-0000-000000000013', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-11-12', '2026-11-11', 'Post/Design for Mkhatvrebi Developments (Gelovani).
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 1, 0, '2026-11-12T10:41:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000002', '2026-10-31T10:41:00.000Z'),
-  ('BrightRoad — Post/Design #48', 'c1000000-0000-0000-0000-000000000016', NULL, 'Archive', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for BrightRoad.
+  ('BrightRoad — Post/Design #48', 'c1000000-0000-0000-0000-000000000016', NULL, 'Archive', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-09-08', '2026-09-07', 'Post/Design for BrightRoad.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-09-08T11:43:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000006', '2026-09-02T11:43:00.000Z'),
-  ('Contrust — Animation #49', 'c1000000-0000-0000-0000-000000000012', NULL, 'Delivered', 'P3', 'Production', 'Animation', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], NULL, 'Animation for Contrust.
+  ('Contrust — Animation #49', 'c1000000-0000-0000-0000-000000000012', NULL, 'Delivered', 'P3', 'Production', 'Animation', ARRAY['e1000000-0000-0000-0000-000000000009']::uuid[], '2026-11-05', '2026-11-04', 'Animation for Contrust.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-11-05T09:09:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000002', '2026-10-28T09:09:00.000Z'),
-  ('Domenebi.ge — Post/Design #50', 'c1000000-0000-0000-0000-000000000009', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], NULL, 'Post/Design for Domenebi.ge.
+  ('Domenebi.ge — Post/Design #50', 'c1000000-0000-0000-0000-000000000009', NULL, 'Delivered', 'P3', 'Design', 'Post/Design', ARRAY['e1000000-0000-0000-0000-000000000006']::uuid[], '2026-08-08', '2026-08-07', 'Post/Design for Domenebi.ge.
 Key message, sizes / duration, references and tone of voice go here.
 Caption (Georgian): ახალი კამპანია — გაიგეთ მეტი ჩვენს გვერდზე. CTA: Learn more.', false, false, 0, 0, '2026-08-08T09:09:00.000Z', NULL, NULL, 'e1000000-0000-0000-0000-000000000002', '2026-08-04T09:09:00.000Z');
+
+UPDATE tasks SET brief_data = '{"objective":"Make people stop scrolling in the first 3 seconds and remember the brand.","concept":"Open on the product close-up, cut to the team on site, end on the logo. Voice-over in Georgian.","format":"30 s · 16:9 master + 9:16 cut","footage":[{"label":"Raw footage (Drive)","url":"https://drive.google.com/drive/folders/looper-demo-footage"}],"refs":[{"label":"Tone reference","url":"https://www.youtube.com/watch?v=looper-demo"}],"deliver":[{"text":"16:9 master","done":true},{"text":"9:16 vertical cut","done":false},{"text":"Subtitles (GE + EN)","done":false}]}'::jsonb WHERE title IN ('ESB Hero Video 30s', 'Domenebi — Hero Video');
+
+UPDATE tasks SET brief_data = '{"objective":"Announce the new product line on Facebook and Instagram.","message":"ახალი კოლექცია უკვე აქ არის. CTA: გაიგეთ მეტი.","format":"1080×1350 feed · 1080×1920 story","assets":[{"label":"Brand fonts (Drive)","url":"https://drive.google.com/drive/folders/looper-demo-fonts"}],"must":[{"text":"Logo top-left","done":true},{"text":"Call to action button","done":false}]}'::jsonb WHERE title IN ('ESB Banner Set — Facebook', 'BrightRoad — Key Visual');
 
 INSERT INTO revision_log (task_id, bounce_type, note, logged_by, created_at)
 SELECT id, 'internal', 'Pacing is too slow', 'e1000000-0000-0000-0000-000000000003'::uuid, '2026-09-17T06:16:09.914Z'::timestamptz FROM tasks WHERE title = 'ტექინსპექტირება — Post/Design #2'

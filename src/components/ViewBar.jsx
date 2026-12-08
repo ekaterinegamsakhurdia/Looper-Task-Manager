@@ -191,7 +191,7 @@ export default function ViewBar({
             {isDeveloper && <button className="btn btn-primary sm" onClick={onSave}>Save to view</button>}
             <button className="btn btn-ghost sm" onClick={onReset}>Reset</button>
           </div>)}
-        {onNew && <button className="btn btn-primary" onClick={onNew}><Plus size={14} /> {newLabel}</button>}
+        {onNew && <button className="btn btn-primary" data-morph="new" onClick={onNew}><Plus size={14} /> {newLabel}</button>}
       </div>
     </div>
   )

@@ -8,6 +8,8 @@ import { DataProvider, useData } from './context/DataContext'
 import { Avatar, Modal } from './components/ui'
 import LoginForm from './components/LoginForm'
 import ThemeToggle from './components/ThemeToggle'
+import AuthScene from './components/AuthScene'
+import { morph } from './lib/morph'
 import RegisterScreen, { readInviteToken } from './components/RegisterScreen'
 import DatabasePage from './pages/DatabasePage'
 import SettingsPage from './pages/SettingsPage'
@@ -15,6 +17,15 @@ import InboxPage from './pages/InboxPage'
 import ReportsPage from './pages/ReportsPage'
 
 const DEPT = 'dept:'
+const PAGE_KEY = `${BRAND.slug}:page`
+
+/** Where a person lands after signing in: reports for roles that read them, their department's board, otherwise Tasks. */
+function homeFor({ isDeveloper, canViewReports, me, departments }) {
+  if (isDeveloper) return 'tasks'
+  if (canViewReports) return 'reports'
+  if (me?.department && departments.some((d) => d.value === me.department)) return DEPT + me.department
+  return 'tasks'
+}
 
 function SetupScreen() {
   return (
@@ -50,16 +61,15 @@ function Brand({ settings }) {
   )
 }
 
-/** Full-page sign-in, shown while "Require sign-in" is on. */
+/** The landing page: full-page sign-in. Nothing from the app renders behind it. */
 function LoginScreen() {
   const { settings } = useData()
   return (
-    <div className="center-screen"><ThemeToggle className="corner" /><div className="center-card left login-card">
-      <Brand settings={settings} />
+    <AuthScene brand={<Brand settings={settings} />}>
       <h2>Sign in</h2>
       <p className="muted-note">Use your work email and password. New here? Open the registration link your developer sent you.</p>
       <LoginForm />
-    </div></div>
+    </AuthScene>
   )
 }
 
@@ -67,12 +77,11 @@ function NoAccessScreen() {
   const { email, signOut } = useAuth()
   const { settings } = useData()
   return (
-    <div className="center-screen"><div className="center-card login-card">
-      <Brand settings={settings} />
+    <AuthScene brand={<Brand settings={settings} />}>
       <h2>No access yet</h2>
       <p className="muted-note"><strong>{email}</strong> is signed in, but this email is not on the team list (or the person is inactive). Ask a developer to add you under Customize → Team.</p>
       <button className="btn btn-primary" onClick={signOut}><LogOut size={14} /> Sign out</button>
-    </div></div>
+    </AuthScene>
   )
 }
 
@@ -102,10 +111,10 @@ function NewPasswordModal() {
 function Shell() {
   const { status, settings, toasts, employees, meId, me, setViewingAs, access, lockedToSession, unreadCount, canViewReports, getOptions } = useData()
   const { email, isDeveloper, signOut, recovery, ready } = useAuth()
-  const [page, setPage] = useState(() => { try { return localStorage.getItem(`${BRAND.slug}:page`) || 'tasks' } catch { return 'tasks' } })
+  const [page, setPage] = useState(() => { try { return localStorage.getItem(PAGE_KEY) || null } catch { return null } })   // null = not landed yet
   const [login, setLogin] = useState(false)
   const [inviteToken, setInviteToken] = useState(readInviteToken)   // set while someone is using a registration link
-  const go = (id) => { setPage(id); try { localStorage.setItem(`${BRAND.slug}:page`, id) } catch { /* ignore */ } }
+  const go = (id) => morph(() => { setPage(id); try { localStorage.setItem(PAGE_KEY, id) } catch { /* ignore */ } })
   const departments = getOptions('department')
 
   useEffect(() => {
@@ -117,7 +126,18 @@ function Shell() {
   }, [settings.accent, settings.app_name, unreadCount])
 
   // Stable object so the scoped page doesn't recompute on every render.
-  const scope = useMemo(() => (page.startsWith(DEPT) ? { prop: 'department', value: page.slice(DEPT.length) } : null), [page])
+  const landing = page || homeFor({ isDeveloper, canViewReports, me, departments })   // before the first redirect has been stored
+  const scope = useMemo(() => (landing.startsWith(DEPT) ? { prop: 'department', value: landing.slice(DEPT.length) } : null), [landing])
+
+  // Signing out forgets the last page; signing in lands on the person's own dashboard (a reload keeps where they were).
+  useEffect(() => {
+    if (access === 'login' || access === 'noaccess') { setPage(null); try { localStorage.removeItem(PAGE_KEY) } catch { /* ignore */ } }
+  }, [access])
+  useEffect(() => {
+    if (access !== 'ok' || page || status.loading) return
+    const home = homeFor({ isDeveloper, canViewReports, me, departments })
+    setPage(home); try { localStorage.setItem(PAGE_KEY, home) } catch { /* ignore */ }
+  }, [access, page, status.loading, isDeveloper, canViewReports, me, departments])
 
   if (status.error) return <ErrorScreen message={status.error} />
   if (!ready || status.loading || access === 'checking') return <div className="center-screen"><div className="muted-note">Loading…</div></div>
@@ -133,8 +153,8 @@ function Shell() {
     ...(canViewReports ? [{ id: 'reports', label: 'Reports', Icon: BarChart3 }] : []),
     ...(isDeveloper ? [{ id: 'settings', label: 'Customize', Icon: Settings }] : []),
   ]
-  const known = nav.some((n) => n.id === page) || (scope && departments.some((d) => d.value === scope.value))
-  const current = known ? page : 'tasks'      // a page the person can't open (e.g. Customize after switching accounts) falls back to Tasks
+  const known = nav.some((n) => n.id === landing) || (scope && departments.some((d) => d.value === scope.value))
+  const current = known ? landing : 'tasks'      // a page the person can't open (e.g. Customize after switching accounts) falls back to Tasks
   const currentScope = current.startsWith(DEPT) ? scope : null
   const roleLabel = me?.role ? ` · ${me.role}` : ''
 

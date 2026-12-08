@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Eye, EyeOff, Plus, Trash2 } from 'lucide-react'
+import { Eye, EyeOff, ListChecks, Plus, Trash2 } from 'lucide-react'
 import { ColorSwatchPicker, SortableList } from './ui'
 import { FLAG_LABELS } from '../config/optionKinds'
 
@@ -22,6 +22,9 @@ function OptionRow({ opt, flags, dragProps, grip, handlers }) {
           <input type="checkbox" checked={!!opt.meta?.[f]} onChange={(e) => handlers.onFlag(opt, f, e.target.checked)} />{FLAG_LABELS[f]}
         </label>))}
       <span className="grow" />
+      {handlers.onSkeleton && (
+        <button className="btn btn-ghost sm" title="The brief skeleton every task of this type shares" onClick={() => handlers.onSkeleton(opt)}>
+          <ListChecks size={13} /> Skeleton{opt.meta?.skeleton?.length ? ` · ${opt.meta.skeleton.length}` : ''}</button>)}
       {handlers.onArchive && (
         <button className="icon-btn" title={opt.archived ? 'Hidden from pickers — click to show again' : 'Hide from pickers (existing records keep it)'}
           aria-label={opt.archived ? `Show ${opt.value}` : `Hide ${opt.value}`} onClick={() => handlers.onArchive(opt)}>

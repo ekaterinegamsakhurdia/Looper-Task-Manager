@@ -39,5 +39,19 @@ Geist (text), Noto Sans Georgian (ქართული; the browser falls back 
 - Motion: `--dur-1 120ms` (hover) · `--dur-2 180ms` · `--dur-3 280ms`, `--ease`. Everything is disabled under `prefers-reduced-motion`.
 - Keyboard focus: `:focus-visible` ring (inputs get a soft violet halo). Mouse clicks stay quiet.
 
+## Morphing navigation and the brief panel (v4.6)
+- `src/lib/morph.js` wraps `document.startViewTransition`. `morph(update, { kind, from, to })`: the source element (a button, card or row) gets the shared transition name `morph` just before the snapshot, the destination selector gets it after React has rendered, so the browser animates one shape into the other. Kinds: `page` (cross-fade + slight rise), `swap` (view/tab changes), `morph` (element to element).
+- Persistent pieces keep their own names so they glide instead of blinking: the sidebar pill (`nav-pill`), view tabs (`vtab-active`), settings tabs (`stab-active`).
+- `::view-transition` ignores the pointer, so a running transition never blocks a click. Unsupported browsers and reduced-motion run the update immediately.
+- **Brief panel**: `.db-split.has-pane` makes the page body a split; `.brief-pane` is exactly 50% wide on the left, the list/board lives in the right half. From a client or campaign drawer a task opens in a wide drawer instead (same `TaskBrief`).
+- **Skeleton** sections: `text`, `line`, `links`, `checklist`. Definition on `config_options.meta.skeleton` (shared per type), answers in `tasks.brief_data[sectionId]`.
+
+## Sign-in and registration scene
+`AuthScene.jsx` is the full-screen stage for sign-in, registration links and "no access". It is always dark (the theme switch doesn't apply there) and nothing from the app renders behind it.
+- **Layers** (back → front): gradient, three blurred colour blobs, prism light bands, the 3D loop, film grain, then the glass card. Each layer moves a different distance with the pointer (`--px` / `--py`, smoothed), which is the parallax. The card tilts slightly and its prism-coloured rim slides as you move.
+- **The loop** (`LoopCanvas.jsx`): the Looper infinity symbol in 3D — a flat, rounded band swept along a figure-8 with one twist at the crossing, painted deep blue → bright blue → cyan, glossy, with a faint prism sheen, plus light specks at different depths. It sways gently on its own and follows the pointer, so it always stays readable as an infinity. To retune: path and band width (`A`, `HW`, `HT`, `TWIST`) and colours (`c0`–`c2`) at the top of the loop block. Three.js is a separate chunk (~177 kB gzipped) loaded only on this screen.
+- **Safety nets:** `prefers-reduced-motion` renders one still frame with no parallax; a browser without WebGL shows a flat rainbow-ring version; the form always works.
+- To change the look: loop shape/material/camera in `LoopCanvas.jsx`; gradient, prism and card in the "Sign-in / registration scene" block at the end of `app.css`.
+
 ## What is intentionally not done yet
 Page-level redesigns (board cards, drawer, tables, inbox, report scorecards, login layout, command palette, skeleton/empty states, non-drag way to move cards). The foundation is ready for them.

@@ -14,7 +14,7 @@ export default function DataTable({ rows, columns, groups, sort, onSortChange, o
   }
 
   const renderRow = (row) => (
-    <tr key={row.id} onClick={() => onOpen(row)} className={row._complete ? 'row-complete' : ''}>
+    <tr key={row.id} data-row-id={row.id} onClick={() => onOpen(row)} className={row._complete ? 'row-complete' : ''}>
       {columns.map((p) => (
         <td key={p.key} className={p.title ? 'sticky-col' : ''} style={{ minWidth: p.width || 130 }}>
           <PropertyCell prop={p} row={row} onChange={(v) => onCellChange(row, p, v)} />
