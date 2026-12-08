@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { DataProvider, useData } from './context/DataContext'
 import { Avatar, Modal } from './components/ui'
 import LoginForm from './components/LoginForm'
+import RegisterScreen, { readInviteToken } from './components/RegisterScreen'
 import DatabasePage from './pages/DatabasePage'
 import SettingsPage from './pages/SettingsPage'
 import InboxPage from './pages/InboxPage'
@@ -55,7 +56,7 @@ function LoginScreen() {
     <div className="center-screen"><div className="center-card left login-card">
       <Brand settings={settings} />
       <h2>Sign in</h2>
-      <p className="muted-note">Use the email your account manager registered for you.</p>
+      <p className="muted-note">Use your work email and password. New here? Open the registration link your developer sent you.</p>
       <LoginForm />
     </div></div>
   )
@@ -102,6 +103,7 @@ function Shell() {
   const { email, isDeveloper, signOut, recovery, ready } = useAuth()
   const [page, setPage] = useState(() => { try { return localStorage.getItem(`${BRAND.slug}:page`) || 'tasks' } catch { return 'tasks' } })
   const [login, setLogin] = useState(false)
+  const [inviteToken, setInviteToken] = useState(readInviteToken)   // set while someone is using a registration link
   const go = (id) => { setPage(id); try { localStorage.setItem(`${BRAND.slug}:page`, id) } catch { /* ignore */ } }
   const departments = getOptions('department')
 
@@ -118,6 +120,7 @@ function Shell() {
 
   if (status.error) return <ErrorScreen message={status.error} />
   if (!ready || status.loading || access === 'checking') return <div className="center-screen"><div className="muted-note">Loading…</div></div>
+  if (inviteToken && access !== 'ok') return <RegisterScreen token={inviteToken} onDone={() => setInviteToken(null)} />
   if (access === 'login') return <LoginScreen />
   if (access === 'noaccess') return <NoAccessScreen />
 

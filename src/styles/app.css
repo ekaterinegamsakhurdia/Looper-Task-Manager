@@ -400,3 +400,12 @@ input[type=date].form-input { color-scheme: dark; }
 .team-add .form-input { width: 210px; }
 .access-row { display: flex; align-items: center; gap: 18px; }
 @media (max-width: 1100px) { .team-head { display: none; } .team-row { grid-template-columns: 34px 1fr; } .report-grid { grid-template-columns: 1fr; } }
+
+/* invitations */
+.team-head, .team-row { grid-template-columns: 34px minmax(210px, 1.5fr) 140px 160px 150px 190px 50px 40px !important; }
+.team-remove { display: flex; justify-content: center; }
+.icon-btn.danger { color: var(--muted); } .icon-btn.danger:hover, .icon-btn.danger.armed { color: var(--danger); }
+.icon-btn.danger.armed { font-size: 11px; font-weight: 600; width: auto; padding: 0 6px; }
+.warn-chip { color: var(--amber); background: rgba(245, 158, 11, .14); }
+a.btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+.modal .link-btn { margin-top: 10px; }

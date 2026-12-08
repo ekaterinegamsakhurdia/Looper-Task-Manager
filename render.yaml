@@ -1,0 +1,14 @@
+# Render Blueprint: a static site built from this repo.
+services:
+  - type: web
+    runtime: static
+    name: looper-tasks
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_SUPABASE_URL
+        value: https://kxbuadpowglhpfeohgtj.supabase.co
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false          # you paste this in the Render dashboard
+      - key: NODE_VERSION
+        value: 20

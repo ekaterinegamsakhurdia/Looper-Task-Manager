@@ -202,65 +202,107 @@ function LabelRow({ prop, onCommit }) {
 }
 
 
-// ── Team: people, roles, @usernames and logins ──────────────────────────────
+// ── Team: people, roles, @usernames, invitations ────────────────────────────
 const randomPassword = () => {
   const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
   return Array.from(crypto.getRandomValues(new Uint32Array(12)), (n) => chars[n % chars.length]).join('')
 }
 const HANDLE_RE = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/
+const inviteLink = (token) => `${window.location.origin}/?invite=${token}`
+const fmtDate = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
-function CreateLoginDialog({ person, onClose }) {
-  const { updateRow, notify } = useData()
+/** Registration link for one person (default), or a login with a password you choose for them. */
+function InviteDialog({ person, onClose, onChanged }) {
+  const { updateRow, notify, settings } = useData()
+  const [token, setToken] = useState(null)
+  const [expires, setExpires] = useState(null)
+  const [mode, setMode] = useState('link')              // 'link' | 'password'
   const [password, setPassword] = useState(randomPassword)
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState(null)       // { password, note }
   const [error, setError] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [done, setDone] = useState(null)                // { password, note }
 
-  const create = async () => {
+  const load = useCallback(async (fresh) => {
+    setError('')
+    if (!fresh) {                                       // reuse a link that is still valid
+      const { data } = await supabase.from('employee_invites').select('token,expires_at').eq('employee_id', person.id)
+      const cur = data?.[0]
+      if (cur && new Date(cur.expires_at) > new Date()) { setToken(cur.token); setExpires(cur.expires_at); return }
+    }
+    const { data, error: err } = await supabase.rpc('create_invite', { p_employee: person.id })
+    if (err) return setError(err.message)
+    setToken(data)
+    const r = await supabase.from('employee_invites').select('expires_at').eq('employee_id', person.id)
+    setExpires(r.data?.[0]?.expires_at || null)
+    onChanged?.()
+  }, [person.id, onChanged])
+  useEffect(() => { load(false) }, [load])
+
+  const link = token ? inviteLink(token) : ''
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(link) } catch { document.querySelector('input[aria-label="Registration link"]')?.select(); document.execCommand?.('copy') }
+    setCopied(true); setTimeout(() => setCopied(false), 1800)
+  }
+  const mailto = `mailto:${encodeURIComponent(person.email)}?subject=${encodeURIComponent(`Your ${settings.app_name} account`)}&body=${encodeURIComponent(
+    `Hi ${person.full_name.split(' ')[0]},\n\nPlease create your ${settings.app_name} account here (the link works for 14 days):\n${link}\n\nYou will choose your own password.`)}`
+
+  const createWithPassword = async () => {
     if (password.length < 8) return setError('Use at least 8 characters.')
     setBusy(true); setError('')
     // A separate client, so the developer stays signed in while the account is created.
-    const { data, error: err } = await createIsolatedClient().auth.signUp({ email: person.email.trim(), password })
+    const { data, error: err } = await createIsolatedClient().auth.signUp({ email: person.email.trim(), password, options: { data: { invite_token: token } } })
     setBusy(false)
-    if (err) return setError(/registered|already/i.test(err.message) ? 'That email already has a login. Use “Reset password” instead.' : err.message)
-    const existed = Array.isArray(data?.user?.identities) && data.user.identities.length === 0   // Supabase hides duplicates this way
+    if (err) return setError(/registered|already/i.test(err.message) ? 'That email already has a login. Use “Reset password” instead.'
+      : /database error|invitation/i.test(err.message) ? 'The invitation was refused. Close this window and open it again for a fresh one.' : err.message)
+    if (Array.isArray(data?.user?.identities) && data.user.identities.length === 0) return setDone({ note: 'This email already had a login, so nothing was changed. Use “Reset password” if they forgot it.' })
+    await supabase.rpc('complete_invite', { p_token: token })
     await updateRow('employees', person.id, { has_login: true })
-    if (existed) return setResult({ note: 'This email already had a login, so nothing was changed. Use “Reset password” if they forgot it.' })
     const needsConfirm = !data?.session && !data?.user?.email_confirmed_at && !data?.user?.confirmed_at
-    setResult({ password, note: needsConfirm
+    setDone({ password, note: needsConfirm
       ? 'Supabase is set to confirm emails: they must click the confirmation link first. To skip that, turn off Authentication → Providers → Email → “Confirm email” in Supabase.'
       : 'They can sign in right away.' })
-    notify(`Login created for ${person.full_name}`)
+    notify(`Login created for ${person.full_name}`); onChanged?.()
   }
 
   return (
-    <Modal title={`Create login · ${person.full_name}`} onClose={onClose} width={460}>
-      {!result ? (
-        <>
-          <p className="muted-note">They will sign in with <strong>{person.email}</strong> and this password. Send it to them privately — they can change it later with “Forgot password”.</p>
-          <div className="field"><label>Temporary password</label>
-            <div className="row-gap">
-              <input className="form-input slim grow mono" value={password} onChange={(e) => setPassword(e.target.value)} aria-label="Temporary password" />
-              <button className="btn btn-ghost" type="button" onClick={() => setPassword(randomPassword())}>Generate</button>
-            </div></div>
-          {error && <div className="form-error">{error}</div>}
-          <div className="modal-actions">
-            <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
-            <button className="btn btn-primary" disabled={busy} onClick={create}><KeyRound size={13} /> {busy ? 'Creating…' : 'Create login'}</button>
-          </div>
-        </>
-      ) : (
-        <>
-          {result.password && (<><p>Login created. Copy this now — it is not shown again:</p>
-            <pre aria-label="Login details">{`Email:    ${person.email}\nPassword: ${result.password}`}</pre></>)}
-          <p className="muted-note">{result.note}</p>
-          <div className="modal-actions"><button className="btn btn-primary" onClick={onClose}>Done</button></div>
-        </>)}
+    <Modal title={`Invite · ${person.full_name}`} onClose={onClose} width={500}>
+      {done ? (<>
+        {done.password && (<><p>Login created. Copy this now — it is not shown again:</p>
+          <pre aria-label="Login details">{`Email:    ${person.email}\nPassword: ${done.password}`}</pre></>)}
+        <p className="muted-note">{done.note}</p>
+        <div className="modal-actions"><button className="btn btn-primary" onClick={onClose}>Done</button></div>
+      </>) : mode === 'link' ? (<>
+        <p className="muted-note">Send this link to <strong>{person.full_name}</strong> ({person.email}). They open it, choose their own password, and they are in. It only works for that email{expires ? <>, until <strong>{fmtDate(expires)}</strong></> : null}, and only once.</p>
+        <div className="row-gap">
+          <input className="form-input slim grow mono" readOnly value={link} aria-label="Registration link" onFocus={(e) => e.target.select()} />
+          <button className="btn btn-primary" onClick={copy} disabled={!token}>{copied ? 'Copied ✓' : 'Copy link'}</button>
+        </div>
+        {error && <div className="form-error">{error}</div>}
+        <div className="row-gap top">
+          <a className="btn btn-ghost" href={token ? mailto : undefined} aria-disabled={!token}><Mail size={13} /> Write email</a>
+          <ConfirmButton className="btn btn-ghost" label="Make a new link" confirmLabel="Old link stops working. Sure?" onConfirm={() => load(true)} />
+        </div>
+        <button type="button" className="link-btn" onClick={() => { setMode('password'); setError('') }}>Or set a temporary password for them instead</button>
+        <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>Close</button></div>
+      </>) : (<>
+        <p className="muted-note">They will sign in with <strong>{person.email}</strong> and this password. Send it privately; they can change it later with “Forgot password?”.</p>
+        <div className="field"><label>Temporary password</label>
+          <div className="row-gap">
+            <input className="form-input slim grow mono" value={password} onChange={(e) => setPassword(e.target.value)} aria-label="Temporary password" />
+            <button className="btn btn-ghost" type="button" onClick={() => setPassword(randomPassword())}>Generate</button>
+          </div></div>
+        {error && <div className="form-error">{error}</div>}
+        <div className="modal-actions">
+          <button className="btn btn-ghost" onClick={() => { setMode('link'); setError('') }}>Back</button>
+          <button className="btn btn-primary" disabled={busy || !token} onClick={createWithPassword}><KeyRound size={13} /> {busy ? 'Creating…' : 'Create login'}</button>
+        </div>
+      </>)}
     </Modal>
   )
 }
 
-function TeamRow({ person, roleOptions, deptOptions, onCreateLogin }) {
+function TeamRow({ person, roleOptions, deptOptions, pending, onInvite, onRemove }) {
   const { updateRow, notify } = useData()
   const { resetPassword } = useAuth()
   const [name, setName] = useState(person.full_name)
@@ -301,36 +343,55 @@ function TeamRow({ person, roleOptions, deptOptions, onCreateLogin }) {
       <div className="team-pick"><SelectField options={deptOptions} value={person.department} onChange={(v) => updateRow('employees', person.id, { department: v })} placeholder="Department" width={200} /></div>
       <div className="team-login">
         {person.has_login
-          ? <><span className="chip ok-chip">Has login</span><button className="btn btn-ghost sm" onClick={sendReset}><Mail size={12} /> Reset password</button></>
-          : <button className="btn btn-ghost sm" onClick={() => onCreateLogin(person)}><KeyRound size={12} /> Create login</button>}
+          ? <><span className="chip ok-chip">Registered</span><button className="btn btn-ghost sm" onClick={sendReset}><Mail size={12} /> Reset password</button></>
+          : <>{pending && <span className="chip warn-chip">Invite sent</span>}
+              <button className="btn btn-ghost sm" onClick={() => onInvite(person)}><KeyRound size={12} /> {pending ? 'Link' : 'Invite'}</button></>}
       </div>
       <div className="team-active" title={person.active === false ? 'Inactive: no notifications, hidden from pickers' : 'Active'}>
         <Switch checked={person.active !== false} onChange={(v) => updateRow('employees', person.id, { active: v })} /></div>
+      <div className="team-remove">
+        <ConfirmButton className="icon-btn danger" icon={<Trash2 size={14} />} label="" confirmLabel="Remove?" title={`Remove ${person.full_name}`} onConfirm={() => onRemove(person)} /></div>
     </div>
   )
 }
 
 function TeamTab() {
-  const { employees, getOptions, insertRow, notify } = useData()
-  const [creating, setCreating] = useState(null)
+  const { employees, getOptions, insertRow, notify, reload } = useData()
+  const [inviting, setInviting] = useState(null)
+  const [pendingIds, setPendingIds] = useState(() => new Set())
   const [form, setForm] = useState({ full_name: '', email: '', role: null, department: null })
   const roleOptions = getOptions('role').map((o) => ({ value: o.value, label: o.value, color: o.color }))
   const deptOptions = getOptions('department').map((o) => ({ value: o.value, label: o.value, color: o.color }))
-  const withLogin = employees.filter((e) => e.has_login).length
+  const registered = employees.filter((e) => e.has_login).length
   const sorted = [...employees].sort((a, b) => (a.active === false) - (b.active === false) || a.full_name.localeCompare(b.full_name))
 
-  const add = async () => {
+  const loadPending = useCallback(async () => {
+    const { data } = await supabase.from('employee_invites').select('employee_id,expires_at')
+    setPendingIds(new Set((data || []).filter((i) => new Date(i.expires_at) > new Date()).map((i) => i.employee_id)))
+  }, [])
+  useEffect(() => { loadPending() }, [loadPending])
+
+  const add = async (thenInvite) => {
     if (!form.full_name.trim() || !/^\S+@\S+\.\S+$/.test(form.email.trim())) return notify('Enter a name and a valid email', 'error')
-    const { error } = await insertRow('employees', { full_name: form.full_name.trim(), email: form.email.trim(), role: form.role, department: form.department })
-    if (!error) { setForm({ full_name: '', email: '', role: null, department: null }); notify('Person added — create their login next') }
+    const { data, error } = await insertRow('employees', { full_name: form.full_name.trim(), email: form.email.trim(), role: form.role, department: form.department })
+    if (error) return
+    setForm({ full_name: '', email: '', role: null, department: null })
+    if (thenInvite) setInviting(data); else notify('Person added. Press Invite to send them a registration link.')
+  }
+  const remove = async (p) => {
+    const { error } = await supabase.rpc('remove_employee', { p_id: p.id })
+    if (error) return notify(error.message, 'error')
+    await reload(['employees', 'tasks', 'notifications', 'clients'])
+    notify(`${p.full_name} was removed. Their tasks are now unassigned.`)
   }
   return (
     <div className="settings-panel wide team-panel">
       <div className="card">
-        <h3>Team <span className="count-note">{employees.length} people · {withLogin} with a login</span></h3>
-        <p className="muted-note">Everyone on the team has a role, an <strong>@username</strong> (used for mentions) and their own login. Their email here must match their login email. Inactive people stop receiving notifications and disappear from pickers, but keep their history. Roles are managed in <strong>Options → Team roles</strong>; the “Can open Reports” flag decides who sees the Reports page.</p>
-        <div className="team-head"><span /><span>Name · email</span><span>Username</span><span>Role</span><span>Department</span><span>Login</span><span>Active</span></div>
-        {sorted.map((p) => <TeamRow key={p.id} person={p} roleOptions={roleOptions} deptOptions={deptOptions} onCreateLogin={setCreating} />)}
+        <h3>Team <span className="count-note">{employees.length} people · {registered} registered</span></h3>
+        <p className="muted-note"><strong>How people join:</strong> add them here, press <strong>Invite</strong>, and send them the link. They open it, choose their own password and are in; nobody can register without a link from you. Their email here must be the one they register with. <strong>Inactive</strong> people stop receiving notifications and vanish from pickers but keep their history; the bin <strong>removes</strong> them for good (their tasks stay, unassigned). Roles live in <strong>Options → Team roles</strong>; the “Can open Reports” flag decides who sees Reports.</p>
+        <div className="team-head"><span /><span>Name · email</span><span>Username</span><span>Role</span><span>Department</span><span>Account</span><span>Active</span><span /></div>
+        {sorted.map((p) => <TeamRow key={p.id} person={p} roleOptions={roleOptions} deptOptions={deptOptions} pending={pendingIds.has(p.id)} onInvite={setInviting} onRemove={remove} />)}
+        {employees.length === 0 && <div className="empty-state">No one on the team yet. Add the first person below.</div>}
       </div>
       <div className="card">
         <h3>Add a person</h3>
@@ -339,10 +400,11 @@ function TeamTab() {
           <input className="form-input slim" placeholder="name@company.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} aria-label="New person email" />
           <SelectField options={roleOptions} value={form.role} onChange={(v) => setForm({ ...form, role: v })} placeholder="Role" width={220} />
           <SelectField options={deptOptions} value={form.department} onChange={(v) => setForm({ ...form, department: v })} placeholder="Department" width={200} />
-          <button className="btn btn-primary" onClick={add}><UserPlus size={14} /> Add</button>
+          <button className="btn btn-ghost" onClick={() => add(false)}><UserPlus size={14} /> Add</button>
+          <button className="btn btn-primary" onClick={() => add(true)}><Mail size={14} /> Add &amp; get link</button>
         </div>
       </div>
-      {creating && <CreateLoginDialog person={creating} onClose={() => setCreating(null)} />}
+      {inviting && <InviteDialog person={inviting} onClose={() => { setInviting(null); loadPending() }} onChanged={loadPending} />}
     </div>
   )
 }
@@ -470,7 +532,7 @@ export default function SettingsPage({ onSignIn }) {
       <div className="center-card"><Lock size={28} />
         <h2>Developer only</h2>
         <p className="muted-note">Customize is available to the developer account.</p>
-        <button className="btn btn-primary" onClick={onSignIn}>Developer sign-in</button>
+        <button className="btn btn-primary" onClick={onSignIn}>Sign in</button>
       </div>)
   }
   return (

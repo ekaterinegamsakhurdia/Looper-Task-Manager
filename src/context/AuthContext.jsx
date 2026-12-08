@@ -49,13 +49,27 @@ export function AuthProvider({ children }) {
     const { error } = await supabase.auth.resetPasswordForEmail(mail.trim(), { redirectTo: window.location.origin })
     return { error }
   }, [])
+  // Registration from an invitation link: the database only lets the account through when the
+  // token matches this exact email, so the token is sent along as sign-up metadata.
+  const registerWithInvite = useCallback(async (token, mail, password) => {
+    const { data, error } = await supabase.auth.signUp({ email: mail.trim(), password, options: { data: { invite_token: token } } })
+    if (error) {
+      return { error: { message: /database error|invitation/i.test(error.message)
+        ? 'This invitation is no longer valid. Ask for a new link.' : error.message } }
+    }
+    if (Array.isArray(data?.user?.identities) && data.user.identities.length === 0) {
+      return { error: { message: 'This email already has a login. Go to the sign-in page and use “Forgot password?”.' } }
+    }
+    await supabase.rpc('complete_invite', { p_token: token })
+    return { error: null, signedIn: !!data?.session }
+  }, [])
   const setPassword = useCallback(async (password) => {
     const { error } = await supabase.auth.updateUser({ password })
     if (!error) setRecovery(false)
     return { error }
   }, [])
 
-  const value = useMemo(() => ({ session, ready, email, isDeveloper, checking, recovery, signIn, signOut, resetPassword, setPassword }),
-    [session, ready, email, isDeveloper, checking, recovery, signIn, signOut, resetPassword, setPassword])
+  const value = useMemo(() => ({ session, ready, email, isDeveloper, checking, recovery, signIn, signOut, resetPassword, setPassword, registerWithInvite }),
+    [session, ready, email, isDeveloper, checking, recovery, signIn, signOut, resetPassword, setPassword, registerWithInvite])
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }

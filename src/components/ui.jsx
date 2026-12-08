@@ -135,11 +135,11 @@ export function Switch({ checked, onChange, disabled }) {
 }
 
 /** Two-step delete button — no browser confirm dialogs. */
-export function ConfirmButton({ label = 'Delete', confirmLabel = 'Click again to confirm', onConfirm, className = 'btn btn-danger', icon }) {
+export function ConfirmButton({ label = 'Delete', confirmLabel = 'Click again to confirm', onConfirm, className = 'btn btn-danger', icon, title }) {
   const [armed, setArmed] = useState(false)
   useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 3500); return () => clearTimeout(t) }, [armed])
   return (
-    <button type="button" className={`${className}${armed ? ' armed' : ''}`}
+    <button type="button" className={`${className}${armed ? ' armed' : ''}`} title={title} aria-label={title || (armed ? confirmLabel : label)}
       onClick={(e) => { e.stopPropagation(); if (armed) { setArmed(false); onConfirm() } else setArmed(true) }}>
       {icon}{armed ? confirmLabel : label}
     </button>
