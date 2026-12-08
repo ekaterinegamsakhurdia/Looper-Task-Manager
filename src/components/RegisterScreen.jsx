@@ -3,6 +3,7 @@ import { LogOut } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
+import ThemeToggle from './ThemeToggle'
 
 /** Where an invitation link leads: `/?invite=<token>`. The person sets their own password. */
 export const readInviteToken = () => { try { return new URLSearchParams(window.location.search).get('invite') } catch { return null } }
@@ -35,7 +36,7 @@ export default function RegisterScreen({ token, onDone }) {
 
   const leave = () => { clearInviteToken(); onDone() }
   return (
-    <div className="center-screen"><div className="center-card left login-card">
+    <div className="center-screen"><ThemeToggle className="corner" /><div className="center-card left login-card">
       <div className="sidebar-logo">
         <div className="logo-mark">{settings.logo_text}</div>
         <div><div className="logo-name">{settings.app_name}</div><div className="logo-org">{settings.org_name}</div></div>

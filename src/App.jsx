@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { DataProvider, useData } from './context/DataContext'
 import { Avatar, Modal } from './components/ui'
 import LoginForm from './components/LoginForm'
+import ThemeToggle from './components/ThemeToggle'
 import RegisterScreen, { readInviteToken } from './components/RegisterScreen'
 import DatabasePage from './pages/DatabasePage'
 import SettingsPage from './pages/SettingsPage'
@@ -53,7 +54,7 @@ function Brand({ settings }) {
 function LoginScreen() {
   const { settings } = useData()
   return (
-    <div className="center-screen"><div className="center-card left login-card">
+    <div className="center-screen"><ThemeToggle className="corner" /><div className="center-card left login-card">
       <Brand settings={settings} />
       <h2>Sign in</h2>
       <p className="muted-note">Use your work email and password. New here? Open the registration link your developer sent you.</p>
@@ -151,6 +152,7 @@ function Shell() {
               <span className="nav-dot" style={{ background: d.color }} />{d.value}</button>))}
         </nav>
         <div className="sidebar-foot">
+          <ThemeToggle />
           {!lockedToSession && (
             <label className="viewing-as">Viewing as
               <select value={meId || 'none'} onChange={(e) => setViewingAs(e.target.value === 'none' ? null : e.target.value)}>

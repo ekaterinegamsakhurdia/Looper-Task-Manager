@@ -20,6 +20,8 @@ export function darken(hex, amount = 0.12) {
   return '#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')
 }
 
-export const badgeStyle = (hex) => ({ color: hex || '#94A3B8', background: alpha(hex || '#94A3B8', 0.16) })
+// The chosen hex is handed to CSS (`.tag`), which tints the background and picks a text colour that is
+// readable in the active theme (the colour itself in dark, a darkened mix in light).
+export const badgeStyle = (hex) => ({ '--c': hex || '#94A3B8' })
 
 export const nextColor = (used = []) => PALETTE.find((c) => !used.includes(c)) || PALETTE[used.length % PALETTE.length]

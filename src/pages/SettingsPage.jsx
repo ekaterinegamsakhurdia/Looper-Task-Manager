@@ -7,6 +7,7 @@ import { OPTION_KINDS, CUSTOM_PROPERTY_TYPES } from '../config/optionKinds'
 import { ENTITIES } from '../lib/properties'
 import { nextColor, PALETTE } from '../lib/color'
 import OptionsEditor from '../components/OptionsEditor'
+import StyleGuide from '../components/StyleGuide'
 import { Avatar, ConfirmButton, Modal, SelectField, SortableList, Switch } from '../components/ui'
 
 const DATA_TABLES = ['employees', 'clients', 'ad_campaigns', 'tasks', 'config_options', 'workspace_settings']
@@ -542,13 +543,14 @@ export default function SettingsPage({ onSignIn }) {
         <div className="page-subtitle">Everything here changes the app for everyone, instantly.</div>
       </div></div>
       <div className="tab-bar">
-        {[['options', 'Options & colours'], ['team', 'Team'], ['properties', 'Properties'], ['workspace', 'Workspace']].map(([k, l]) => (
+        {[['options', 'Options & colours'], ['team', 'Team'], ['properties', 'Properties'], ['workspace', 'Workspace'], ['style', 'Style guide']].map(([k, l]) => (
           <button key={k} className={`tab-btn${tab === k ? ' active' : ''}`} onClick={() => setTab(k)}>{l}</button>))}
       </div>
       {tab === 'options' && <OptionsTab />}
       {tab === 'team' && <TeamTab />}
       {tab === 'properties' && <PropertiesTab />}
       {tab === 'workspace' && <WorkspaceTab />}
+      {tab === 'style' && <StyleGuide />}
     </div>
   )
 }

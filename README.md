@@ -11,6 +11,10 @@ Internal task manager for Looper Agency: React 18 + Vite + Supabase.
 - **Reports** (monthly / yearly): delivered, posts, videos, internal and client bounces, "right first time", by client / type / department / person, day or month chart, CSV export. Visible to roles with the *Can open Reports* flag (Delivery Manager by default) and to developers.
 - **Customize** (developer only): options and colours, **Team** (people, roles, @usernames, logins), properties, workspace settings (sign-in switch, forward stage, bounce stage).
 
+## Look & feel (v4.3)
+
+Light and dark themes, self-hosted fonts and a token-based stylesheet. People switch theme with the three-way toggle in the sidebar (Light / Match system / Dark); the choice is remembered per device. Developers can see every token in **Customize → Style guide**. How it is built and the rules for future changes: see [`DESIGN.md`](DESIGN.md).
+
 ## Setup (in this order)
 1. Supabase → SQL Editor. **Clean install for real use: run `supabase/00_fresh_install.sql` once** (schema + options, no test data, sign-in already required). For a test playground instead: `01_schema.sql` → `02_defaults.sql` → `03_test_data.sql`. Already have a v4 database? Run just `06_invites.sql` (keeps your data and logins).
    Last query of 03 should return **11 / 16 / 23 / 87** (people / clients / campaigns / tasks). Skip 03 for real use.

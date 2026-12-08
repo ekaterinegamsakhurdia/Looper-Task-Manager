@@ -1,0 +1,107 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Looper Tasks — design tokens
+   One place for every colour, size, radius, shadow and timing. Components in
+   app.css only use these variables (never raw hex), so a theme is just a second
+   set of values. Dark is the original palette; light is derived from it.
+   Text pairs are checked for WCAG AA (4.5:1) — see DESIGN.md.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Scales shared by both themes ───────────────────────────────────────── */
+:root {
+  --font-sans: 'Geist Variable', 'Noto Sans Georgian Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* type scale: nothing under 12px */
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px; --fs-lg: 16px; --fs-xl: 18px; --fs-2xl: 22px; --fs-3xl: 28px;
+  --lh-tight: 1.3; --lh-base: 1.5;
+
+  /* spacing (4px grid) */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+
+  /* corner radii: four steps + pill */
+  --r-1: 4px;   /* tiny: keys, inline code */
+  --r-2: 6px;   /* controls: buttons, inputs, chips, menu rows */
+  --r-3: 8px;   /* cards on a surface: task cards, rows */
+  --r-4: 12px;  /* containers: columns, popovers, modals, panels */
+  --r-full: 999px;
+  --radius: var(--r-3); --radius-sm: var(--r-2);
+
+  /* motion */
+  --dur-1: 120ms; --dur-2: 180ms; --dur-3: 280ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+
+  /* layers */
+  --z-drawer: 100; --z-modal: 350; --z-pop: 500; --z-toast: 600;
+}
+
+/* ── Dark (default) ─────────────────────────────────────────────────────── */
+:root, :root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --page: #050B18; --surface: #0C1424; --surface2: #111C30; --surface3: #17243B;
+  --border: #1C2A42; --border2: #293B58;
+  --text: #E8EDF5; --text-2: #C6D0E0; --muted: #7C8DA6; --dim: #7787A3;
+
+  --violet: #7C5CFC; --violet-hover: #6B4EE6; --violet-soft: rgba(124, 92, 252, .15);
+  --accent-fill: color-mix(in srgb, var(--violet) 90%, black);        /* buttons/switches: white text stays ≥4.5:1 */
+  --accent-fill-hover: color-mix(in srgb, var(--violet) 78%, black);
+  --violet-text: color-mix(in srgb, var(--violet) 68%, white);        /* links & active labels */
+  --on-accent: #FFFFFF;
+  --focus: var(--violet-text);
+
+  --ok: #10B981;     --ok-text: #10B981;
+  --amber: #F59E0B;  --amber-text: #F59E0B;
+  --danger: #EF4444; --danger-text: #F87171;
+  --info: #60A5FA;   --info-text: #60A5FA;
+
+  --hover: rgba(255, 255, 255, .04);
+  --scrim: rgba(2, 6, 14, .62);
+  --lit: inset 0 1px 0 rgba(255, 255, 255, .04);                       /* faint lit top edge on raised surfaces */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .35);
+  --shadow: 0 12px 40px rgba(0, 0, 0, .55);
+
+  /* option colours (user-chosen hex) → readable badge text */
+  --tag-mix: 100%; --tag-base: #FFFFFF; --tag-bg: 16%;
+
+  /* report chart series */
+  --chart-delivered: #10B981; --chart-internal: #DB8806; --chart-client: #F0465C;
+}
+
+/* ── Light (derived: same hue family, inverted lightness) ───────────────── */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --page: #F3F5FA; --surface: #FFFFFF; --surface2: #F6F8FC; --surface3: #ECEFF6;
+  --border: #E2E7F0; --border2: #CBD3E1;
+  --text: #0E1629; --text-2: #2F3C54; --muted: #4F5E78; --dim: #5E6D85;
+
+  --violet: #7C5CFC; --violet-hover: #6B4EE6; --violet-soft: rgba(124, 92, 252, .12);
+  --accent-fill: color-mix(in srgb, var(--violet) 90%, black);
+  --accent-fill-hover: color-mix(in srgb, var(--violet) 78%, black);
+  --violet-text: color-mix(in srgb, var(--violet) 78%, black);
+  --on-accent: #FFFFFF;
+  --focus: var(--violet-text);
+
+  --ok: #12B76A;     --ok-text: #067647;
+  --amber: #F79009;  --amber-text: #B54708;
+  --danger: #F04438; --danger-text: #C0201A;
+  --info: #3B82F6;   --info-text: #1D4ED8;
+
+  --hover: rgba(14, 22, 41, .045);
+  --scrim: rgba(14, 22, 41, .38);
+  --lit: inset 0 1px 0 rgba(255, 255, 255, .9);
+  --shadow-1: 0 1px 2px rgba(14, 22, 41, .08);
+  --shadow: 0 12px 32px rgba(14, 22, 41, .14), 0 2px 6px rgba(14, 22, 41, .06);
+
+  --tag-mix: 48%; --tag-base: #0E1629; --tag-bg: 14%;
+
+  --chart-delivered: #0E9F6E; --chart-internal: #D97706; --chart-client: #DC2646;
+}
+
+/* tinted status backgrounds (same recipe in both themes) */
+:root {
+  --ok-soft: color-mix(in srgb, var(--ok) 15%, transparent);
+  --amber-soft: color-mix(in srgb, var(--amber) 15%, transparent);
+  --danger-soft: color-mix(in srgb, var(--danger) 15%, transparent);
+  --info-soft: color-mix(in srgb, var(--info) 15%, transparent);
+}
