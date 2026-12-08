@@ -1,4 +1,4 @@
-# Looper Tasks (v4.6)
+# Looper Tasks (v4.7)
 
 Internal task manager for Looper Agency: React 18 + Vite + Supabase.
 **Clients → Tasks → (forwarded to) Ad campaigns.** Briefs no longer exist: the brief is the task itself, opened as a half-page panel.
@@ -47,6 +47,17 @@ Light and dark themes, self-hosted fonts and a token-based stylesheet. People sw
 - Roles are an option list (**Customize → Options → Team roles**): Delivery Manager, Account Manager, Designer, Motion Designer, Production, Copywriter, Advertiser. Add your own. The flag **Can open Reports** on a role decides who sees Reports.
 - Inactive people stop receiving notifications and vanish from pickers; their history stays.
 - Because of the invitation gate, **Supabase Dashboard → Authentication → Add user / Invite user is blocked on purpose**. Invite people from the Team tab. If your *developer* login doesn't exist yet: run `insert into workspace_settings(key,value) values ('allow_developer_signup','true'::jsonb) on conflict (key) do update set value='true'::jsonb;`, create it once from the Dashboard (Authentication → Add user), then run the same statement with `'false'`.
+
+## Dithered effects (v4.7)
+Chunky, dithered "pixel" explosions that thin out through an ordered pattern instead of fading smoothly.
+- **Sign-in**: after a correct password the 3D infinity bursts into particles and the sign-in scene dissolves outward from it, revealing your dashboard. The logo mark in the sidebar gives a small burst when the app has appeared.
+- **Delivered**: when a task moves into a stage flagged *Counts as delivered*, a green burst of about half a second pops from its card (or the brief panel if the card is out of view).
+- **Bounces**: a client bounce is a sharp red burst, an internal bounce a softer amber one.
+- **Reports**: the first time you open a *record* month (or year) in a session, the Delivered number bursts and the scorecard says "Record — most delivered in any month". Needs at least 3 deliveries and an earlier period to beat; only for unfiltered reports.
+- **Still art** (no motion): empty tables and inbox, "Can't load the data", and "This page doesn't exist" (an unknown address such as `/foo` inside the app) show a frozen explosion. The Overdue view says "Nothing overdue — nice."
+- **Loading**: while data loads you see a dotted infinity with a travelling glow; when ready, the dots settle away into the page.
+- **Backgrounds**: the Reports and Customize headers sit on a static dithered gradient (light and dark).
+- **Off switch**: the sparkle button next to Sign out turns every effect off on that device. "Reduce motion" in the operating system turns them off too. With effects off, everything simply appears.
 
 ## Sign-in first, then your own dashboard
 - **The landing page is always the sign-in page.** Nothing from the app is shown until someone signs in; a signed-in email that isn't on the team list gets a "No access yet" page.

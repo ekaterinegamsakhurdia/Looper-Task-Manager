@@ -9,6 +9,7 @@ import { nextColor, PALETTE } from '../lib/color'
 import OptionsEditor from '../components/OptionsEditor'
 import StyleGuide from '../components/StyleGuide'
 import SkeletonEditor from '../components/SkeletonEditor'
+import { DitherBackdrop } from '../components/Dither'
 import { morph } from '../lib/morph'
 import { Avatar, ConfirmButton, Modal, SelectField, SortableList, Switch } from '../components/ui'
 
@@ -543,7 +544,7 @@ export default function SettingsPage({ onSignIn }) {
   }
   return (
     <div className="settings">
-      <div className="page-header"><div>
+      <div className="page-header dithered"><DitherBackdrop /><div>
         <div className="page-title">Customize</div>
         <div className="page-subtitle">Everything here changes the app for everyone, instantly.</div>
       </div></div>

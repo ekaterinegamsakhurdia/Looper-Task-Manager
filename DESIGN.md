@@ -46,6 +46,13 @@ Geist (text), Noto Sans Georgian (ქართული; the browser falls back 
 - **Brief panel**: `.db-split.has-pane` makes the page body a split; `.brief-pane` is exactly 50% wide on the left, the list/board lives in the right half. From a client or campaign drawer a task opens in a wide drawer instead (same `TaskBrief`).
 - **Skeleton** sections: `text`, `line`, `links`, `checklist`. Definition on `config_options.meta.skeleton` (shared per type), answers in `tasks.brief_data[sectionId]`.
 
+## Dithered effects (v4.7)
+- Engine: `src/lib/dither.js`. One shared full-screen canvas (`.fx-layer`, pointer-events none) at 1/3 resolution so every particle is a 3 px square. A particle is drawn only while its remaining life is above a 4×4 Bayer threshold, so it *thins out* rather than fading; colour steps through a palette as it ages (`PALETTES`: signin, delivered, internal, client, record).
+- Triggers go through one event: `emitFx('task-updated' | 'bounce' | 'record' | 'logo', detail)` → `FxLayer` (in `Dither.jsx`). Nothing else touches the canvas.
+- `dissolve(el, …)` erases a whole element through a dithered CSS mask (radial from the loop on sign-in, top-down for the loading screen). `Cover` keeps the sign-in scene or loading screen mounted while it plays its exit.
+- Still art: `drawStillBurst` (empty/error states), `drawGradient` (header backdrop), `drawLoadingLoop`. All redraw on resize and theme change.
+- Gate: `fxAllowed()` = not turned off on this device (`localStorage looper:fx`) and no `prefers-reduced-motion`. Test hook: `window.__fxSlow = n` slows everything n×.
+
 ## Sign-in and registration scene
 `AuthScene.jsx` is the full-screen stage for sign-in, registration links and "no access". It is always dark (the theme switch doesn't apply there) and nothing from the app renders behind it.
 - **Layers** (back → front): gradient, three blurred colour blobs, prism light bands, the 3D loop, film grain, then the glass card. Each layer moves a different distance with the pointer (`--px` / `--py`, smoothed), which is the parallax. The card tilts slightly and its prism-coloured rim slides as you move.

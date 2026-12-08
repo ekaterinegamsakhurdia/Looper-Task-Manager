@@ -127,3 +127,19 @@ export function toCsv(rows, columns) {
   const cell = (v) => { const s = v === null || v === undefined ? '' : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
   return [columns.map((c) => cell(c.header)).join(','), ...rows.map((r) => columns.map((c) => cell(c.get(r))).join(','))].join('\r\n')
 }
+
+/** True when this period delivered more than any other period of the same kind that has deliveries (needs history to beat). */
+export function isRecordPeriod(args, period, minDelivered = 3) {
+  const here = buildReport({ ...args, period }).totals.delivered
+  if (here < minDelivered) return false
+  const keyOf = (p) => (p.kind === 'year' ? String(p.year) : `${p.year}-${String(p.month).padStart(2, '0')}`)
+  const keys = new Set()
+  for (const t of args.tasks) { const d = localDay(t.delivered_at); if (d) keys.add(period.kind === 'year' ? d.slice(0, 4) : d.slice(0, 7)) }
+  let best = 0
+  for (const k of keys) {
+    if (k === keyOf(period)) continue
+    const [y, m] = k.split('-').map(Number)
+    best = Math.max(best, buildReport({ ...args, period: period.kind === 'year' ? { kind: 'year', year: y } : { kind: 'month', year: y, month: m } }).totals.delivered)
+  }
+  return best > 0 && here > best
+}

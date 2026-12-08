@@ -1,3 +1,4 @@
+import { DitherArt } from '../components/Dither'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowRightCircle, AtSign, Check, CheckCheck, Inbox, MessageCircle, UserPlus } from 'lucide-react'
 import { useData } from '../context/DataContext'
@@ -82,7 +83,7 @@ export default function InboxPage() {
         </div>)}
 
       {meId && shown.length === 0 && (
-        <div className="empty-state big"><Inbox size={30} /><div>{tab === 'all' ? 'Nothing here yet.' : 'Nothing to show in this tab.'}</div>
+        <div className="empty-state big"><DitherArt seed={tab === 'all' ? 21 : 4} size={120} /><div>{tab === 'all' ? 'Nothing here yet.' : 'Nothing to show in this tab.'}</div>
           <div className="muted-note">You will be notified when someone @mentions you, assigns you a task, bounces your work or forwards a task to your campaign.</div></div>)}
 
       {groups.map((g) => (

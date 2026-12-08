@@ -1,3 +1,4 @@
+import { emitFx } from '../lib/dither'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { BRAND } from '../config/brand'
@@ -41,6 +42,7 @@ export function DataProvider({ children }) {
   const { session, isDeveloper, checking } = useAuth()
   const userId = session?.user?.id ?? null
   const [db, setDb] = useState(() => Object.fromEntries(TABLES.map((t) => [t, []])))
+  const dbRef = useRef(db); dbRef.current = db
   const [status, setStatus] = useState({ loading: true, error: null })
   const [toasts, setToasts] = useState([])
   const [inbox, setInbox] = useState([])
@@ -88,6 +90,7 @@ export function DataProvider({ children }) {
   // ── Mutations (optimistic; the saved row — including trigger-set columns — replaces the guess) ──
   const updateRow = useCallback(async (table, id, patch, { actor = meRef.current } = {}) => {
     const pk = PK(table)
+    const prevStage = table === 'tasks' && patch.stage !== undefined ? dbRef.current.tasks.find((r) => r[pk] === id)?.stage : undefined
     const full = table === 'tasks' ? { ...patch, last_actor_id: actor } : patch
     setDb((d) => ({ ...d, [table]: d[table].map((r) => (r[pk] === id ? { ...r, ...full } : r)) }))
     const { data, error } = await supabase.from(table).update(full).eq(pk, id).select()
@@ -97,6 +100,7 @@ export function DataProvider({ children }) {
       return { error: error || new Error('not allowed') }
     }
     setDb((d) => ({ ...d, [table]: d[table].map((r) => (r[pk] === id ? { ...r, ...data[0] } : r)) }))
+    if (prevStage !== undefined) emitFx('task-updated', { id, from: prevStage, to: data[0].stage })
     return { data: data[0] }
   }, [notify, loadTable])
 

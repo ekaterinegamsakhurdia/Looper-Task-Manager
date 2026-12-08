@@ -2,8 +2,9 @@ import { Fragment, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight } from 'lucide-react'
 import { PropertyCell } from './Property'
 import { Tag } from './ui'
+import { DitherArt } from './Dither'
 
-export default function DataTable({ rows, columns, groups, sort, onSortChange, onOpen, onCellChange, total }) {
+export default function DataTable({ rows, columns, groups, sort, onSortChange, onOpen, onCellChange, total, emptyText }) {
   const [collapsed, setCollapsed] = useState(() => new Set())
 
   const cycleSort = (p) => {
@@ -59,7 +60,8 @@ export default function DataTable({ rows, columns, groups, sort, onSortChange, o
             : rows.map(renderRow)}
           {empty && (
             <tr className="empty-row"><td colSpan={columns.length}>
-              {total === 0 ? 'Nothing here yet.' : 'No results — try changing the filters or search.'}</td></tr>)}
+              <DitherArt seed={total === 0 ? 5 : 9} size={110} />
+              <div>{emptyText || (total === 0 ? 'Nothing here yet.' : 'No results — try changing the filters or search.')}</div></td></tr>)}
         </tbody>
       </table>
       <div className="table-foot">{rows.length} of {total} shown</div>

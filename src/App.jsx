@@ -9,6 +9,8 @@ import { Avatar, Modal } from './components/ui'
 import LoginForm from './components/LoginForm'
 import ThemeToggle from './components/ThemeToggle'
 import AuthScene from './components/AuthScene'
+import { Cover, DitherArt, FxLayer, FxToggle } from './components/Dither'
+import { emitFx } from './lib/dither'
 import { morph } from './lib/morph'
 import RegisterScreen, { readInviteToken } from './components/RegisterScreen'
 import DatabasePage from './pages/DatabasePage'
@@ -43,12 +45,25 @@ function ErrorScreen({ message }) {
   const badKey = /api key|jwt/i.test(message)
   return (
     <div className="center-screen"><div className="center-card left">
+      <DitherArt tone="danger" seed={11} size={120} label="" />
       <h2>Can't load the data</h2>
       {missing && <p>The database tables don't exist yet (or are from an older version). In Supabase → SQL Editor run, in order: <code>01_schema.sql</code>, <code>02_defaults.sql</code>, <code>03_test_data.sql</code>.</p>}
       {badKey && <p>Supabase rejected the key. Re-copy the <strong>anon / public</strong> key into <code>.env</code> and restart the dev server.</p>}
       <pre>{message}</pre>
       <button className="btn btn-primary" onClick={() => window.location.reload()}>Try again</button>
     </div></div>
+  )
+}
+
+/** Shown inside the app when the address in the browser isn't one of ours. */
+function NotFound({ path, onHome }) {
+  return (
+    <div className="center-card">
+      <DitherArt seed={3} size={170} />
+      <h2>This page doesn't exist</h2>
+      <p className="muted-note">There is nothing at <code>{path}</code>. Your dashboard is one click away.</p>
+      <button className="btn btn-primary" onClick={onHome}>Go to my dashboard</button>
+    </div>
   )
 }
 
@@ -113,6 +128,10 @@ function Shell() {
   const { email, isDeveloper, signOut, recovery, ready } = useAuth()
   const [page, setPage] = useState(() => { try { return localStorage.getItem(PAGE_KEY) || null } catch { return null } })   // null = not landed yet
   const [login, setLogin] = useState(false)
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '')
+  const path = window.location.pathname.slice(base.length).replace(/\/+$/, '')
+  const [lost, setLost] = useState(path !== '' && path !== '/index.html')
+  const [flow, setFlow] = useState(false)   // true from the sign-in page until the app has appeared (so the reveal plays after signing in)
   const [inviteToken, setInviteToken] = useState(readInviteToken)   // set while someone is using a registration link
   const go = (id) => morph(() => { setPage(id); try { localStorage.setItem(PAGE_KEY, id) } catch { /* ignore */ } })
   const departments = getOptions('department')
@@ -139,11 +158,16 @@ function Shell() {
     setPage(home); try { localStorage.setItem(PAGE_KEY, home) } catch { /* ignore */ }
   }, [access, page, status.loading, isDeveloper, canViewReports, me, departments])
 
+  useEffect(() => { if (access === 'login' && ready) setFlow(true) }, [access, ready])
+
   if (status.error) return <ErrorScreen message={status.error} />
-  if (!ready || status.loading || access === 'checking') return <div className="center-screen"><div className="muted-note">Loading…</div></div>
   if (inviteToken && access !== 'ok') return <RegisterScreen token={inviteToken} onDone={() => setInviteToken(null)} />
-  if (access === 'login') return <LoginScreen />
-  if (access === 'noaccess') return <NoAccessScreen />
+  if (access === 'noaccess' && ready && !status.loading) return <NoAccessScreen />   // (not while the team list is still loading)
+  const appReady = ready && !status.loading && access === 'ok'
+  // What covers the app: the sign-in page (kept until the app is ready, so signing in can burst open) or the loading screen.
+  const coverKind = appReady ? null : (flow || (ready && !status.loading && access === 'login')) ? 'login' : 'loading'
+  const cover = <Cover kind={coverKind} renderLogin={() => <LoginScreen />} onGone={() => { setFlow(false); emitFx('logo') }} />
+  if (!appReady) return <>{null}{cover}</>
 
   const nav = [
     { id: 'inbox', label: 'Inbox', Icon: Inbox, badge: unreadCount },
@@ -158,7 +182,7 @@ function Shell() {
   const currentScope = current.startsWith(DEPT) ? scope : null
   const roleLabel = me?.role ? ` · ${me.role}` : ''
 
-  return (
+  return (<>
     <div className="app-shell">
       <aside className="sidebar">
         <Brand settings={settings} />
@@ -187,6 +211,7 @@ function Shell() {
                 <span className="acct-text"><strong>{me ? me.full_name : (isDeveloper ? 'Developer' : email)}</strong>
                   <small>{isDeveloper && <ShieldCheck size={11} />}{isDeveloper ? `Developer${roleLabel}` : (me?.role || '')}</small></span>
               </span>
+              <FxToggle />
               <button className="icon-btn" title="Sign out" aria-label="Sign out" onClick={signOut}><LogOut size={14} /></button>
             </div>
           ) : (
@@ -195,7 +220,8 @@ function Shell() {
       </aside>
 
       <main className="main-area"><div className="page-body">
-        {current === 'settings' ? <SettingsPage onSignIn={() => setLogin(true)} />
+        {lost ? <NotFound path={path} onHome={() => { window.history.replaceState({}, '', `${base}/`); setLost(false) }} />
+          : current === 'settings' ? <SettingsPage onSignIn={() => setLogin(true)} />
           : current === 'inbox' ? <InboxPage />
           : current === 'reports' ? <ReportsPage />
           : currentScope ? <DatabasePage key={current} entity="tasks" scope={currentScope} />
@@ -205,8 +231,10 @@ function Shell() {
       {login && <Modal title="Sign in" onClose={() => setLogin(false)} width={380}><LoginForm onDone={() => setLogin(false)} onCancel={() => setLogin(false)} /></Modal>}
       {recovery && <NewPasswordModal />}
       <div className="toasts">{toasts.map((t) => <div key={t.id} className={`toast ${t.type}`}>{t.message}</div>)}</div>
+      <FxLayer />
     </div>
-  )
+    {cover}
+  </>)
 }
 
 export default function App() {

@@ -3,7 +3,7 @@
 process.env.TZ = 'Asia/Tbilisi'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildReport, currentPeriod, shiftPeriod, periodRange, periodLabel, localDay, toCsv } from './report.js'
+import { buildReport, currentPeriod, shiftPeriod, periodRange, periodLabel, localDay, toCsv, isRecordPeriod } from './report.js'
 
 const stageMeta = new Map([['Delivered', { delivered: true }], ['Archive', { delivered: true }], ['Editing', {}]])
 const typeMeta = new Map([['Video', { video: true }], ['Reel', { video: true }], ['Post/Design', { post: true }], ['Story', { post: true }], ['Copy', {}]])
@@ -93,4 +93,16 @@ test('localDay and CSV escaping', () => {
   assert.equal(localDay('2026-11-05'), '2026-11-05'); assert.equal(localDay(null), null)
   const csv = toCsv([{ a: 'x,y', b: 'say "hi"', c: null }], [{ header: 'A', get: (r) => r.a }, { header: 'B', get: (r) => r.b }, { header: 'C', get: (r) => r.c }])
   assert.equal(csv, 'A,B,C\r\n"x,y","say ""hi""",')
+})
+
+test('record period: beats every other period, needs history, needs a minimum', () => {
+  const mk = (n, day) => Array.from({ length: n }, (_, i) => T(`${day}-${i}`, { delivered_at: `${day}T10:00:00+04:00` }))
+  const args = (tasks) => ({ tasks, revisions: [], stageMeta, typeMeta, names })
+  const nov = { kind: 'month', year: 2026, month: 11 }, oct = { kind: 'month', year: 2026, month: 10 }
+  assert.equal(isRecordPeriod(args([...mk(5, '2026-10-10'), ...mk(6, '2026-11-10')]), nov), true)
+  assert.equal(isRecordPeriod(args([...mk(5, '2026-10-10'), ...mk(6, '2026-11-10')]), oct), false)
+  assert.equal(isRecordPeriod(args([...mk(5, '2026-10-10'), ...mk(5, '2026-11-10')]), nov), false, 'a tie is not a record')
+  assert.equal(isRecordPeriod(args(mk(8, '2026-11-10')), nov), false, 'the very first month has nothing to beat')
+  assert.equal(isRecordPeriod(args([...mk(1, '2026-10-10'), ...mk(2, '2026-11-10')]), nov), false, 'too small to celebrate')
+  assert.equal(isRecordPeriod(args([...mk(5, '2025-12-10'), ...mk(9, '2026-02-10')]), { kind: 'year', year: 2026 }), true)
 })

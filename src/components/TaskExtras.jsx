@@ -1,3 +1,4 @@
+import { emitFx } from '../lib/dither'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowRightCircle, ExternalLink, Link2, MessageCircle, Plus, Send, Undo2, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -122,6 +123,7 @@ function BouncePanel({ task }) {
     if (error) return
     await insertRow('revision_log', { task_id: task.id, bounce_type: bounce, note: note.trim() || null, logged_by: meId })
     notify(`Bounced (${bounce})${stageExists ? ` → ${settings.bounce_stage}` : ''}`)
+    emitFx('bounce', { id: task.id, kind: bounce })
     setBounce(null); setNote('')
   }
 

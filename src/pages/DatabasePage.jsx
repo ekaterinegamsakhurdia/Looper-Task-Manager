@@ -175,7 +175,7 @@ export default function DatabasePage({ entity, scope = null }) {
           onHide={(k) => setConfig({ hiddenGroups: [...draft.hiddenGroups, String(k)] })}
           onNewIn={(key) => openCreate({ ...presetBase, ...(groupProp && !groupProp.readonly && key !== null ? { [groupProp.key]: key } : {}) })} />
       ) : (
-        <DataTable rows={filtered} total={rowsRaw.length} columns={columns} sort={draft.sort}
+        <DataTable emptyText={active?.name === 'Overdue' && rowsRaw.length ? 'Nothing overdue — nice.' : undefined} rows={filtered} total={rowsRaw.length} columns={columns} sort={draft.sort}
           groups={groupProp ? visibleGroups : null} onSortChange={(sort) => setConfig({ sort })}
           onOpen={(r) => openRecord(r.id)} onCellChange={onCellChange} />
       )}

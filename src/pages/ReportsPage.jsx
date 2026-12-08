@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { morph } from '../lib/morph'
 import { ChevronLeft, ChevronRight, Download, Lock } from 'lucide-react'
 import { useData } from '../context/DataContext'
-import { buildReport, currentPeriod, periodLabel, shiftPeriod, toCsv } from '../lib/report'
+import { buildReport, currentPeriod, isRecordPeriod, periodLabel, shiftPeriod, toCsv } from '../lib/report'
 import { Avatar, Tag } from '../components/ui'
 import { fmtDate } from '../components/Property'
 import RecordDrawer from '../components/RecordDrawer'
+import { DitherBackdrop } from '../components/Dither'
+import { emitFx } from '../lib/dither'
 
 const pct = (x) => (x === null ? '—' : `${Math.round(x * 100)}%`)
 const ratio = (x) => (x === null ? '—' : x.toFixed(2))
@@ -104,6 +106,19 @@ export default function ReportsPage() {
   const prevPeriod = useMemo(() => shiftPeriod(period, -1), [period])
   const prev = useMemo(() => buildReport({ ...args, period: prevPeriod }), [db.tasks, db.revision_log, stageMeta, typeMeta, maps, filter, prevPeriod]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A record month: the Delivered number bursts the first time it is shown in this session.
+  const isRecord = useMemo(() => !clientId && !department && isRecordPeriod({ tasks: db.tasks, revisions: db.revision_log, stageMeta, typeMeta, names: maps }, period),
+    [db.tasks, db.revision_log, stageMeta, typeMeta, maps, clientId, department, period])
+  const recordKey = `looper:record:${periodLabel(period)}`
+  useEffect(() => {
+    if (!isRecord || !canViewReports) return undefined
+    const t = setTimeout(() => {
+      try { if (sessionStorage.getItem(recordKey)) return; sessionStorage.setItem(recordKey, '1') } catch { /* ignore */ }
+      emitFx('record')
+    }, 450)
+    return () => clearTimeout(t)
+  }, [isRecord, recordKey, canViewReports])
+
   if (!canViewReports) {
     return (
       <div className="center-card"><Lock size={28} />
@@ -132,7 +147,8 @@ export default function ReportsPage() {
 
   return (
     <div className="reports-page">
-      <div className="page-header">
+      <div className="page-header dithered">
+        <DitherBackdrop />
         <div>
           <div className="page-title">Reports</div>
           <div className="page-subtitle">What was delivered and how often it bounced · {periodLabel(period)}</div>
@@ -163,7 +179,7 @@ export default function ReportsPage() {
       </div>
 
       <div className="report-kpis" role="list">
-        <Kpi label="Delivered" value={t.delivered} tone="primary" sub={<Delta now={t.delivered} before={prev.totals.delivered} label={prevLabel} />} />
+        <Kpi label="Delivered" value={t.delivered} tone="primary" sub={<><Delta now={t.delivered} before={prev.totals.delivered} label={prevLabel} />{isRecord && <span className="kpi-sub record">★ Record — most delivered in any {period.kind}</span>}</>} />
         <Kpi label="Posts" value={t.posts} sub={<span className="kpi-sub">designs, stories…</span>} />
         <Kpi label="Videos" value={t.videos} sub={<span className="kpi-sub">videos, reels…</span>} />
         <Kpi label="Internal bounces" value={t.internal} tone="warn" sub={<Delta now={t.internal} before={prev.totals.internal} label={prevLabel} invert />} />
