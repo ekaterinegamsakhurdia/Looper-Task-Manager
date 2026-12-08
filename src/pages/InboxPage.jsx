@@ -1,4 +1,5 @@
-import { DitherArt } from '../components/Dither'
+import { PageHeader } from '../components/Dither'
+import MiniLoop from '../components/MiniLoop'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowRightCircle, AtSign, Check, CheckCheck, Inbox, MessageCircle, UserPlus } from 'lucide-react'
 import { useData } from '../context/DataContext'
@@ -61,13 +62,9 @@ export default function InboxPage() {
 
   return (
     <div className="inbox-page">
-      <div className="page-header">
-        <div>
-          <div className="page-title">Inbox</div>
-          <div className="page-subtitle">{me ? `${me.full_name} · ${unreadCount} unread` : 'Mentions, assignments, bounces and forwards for you'}</div>
-        </div>
+      <PageHeader title="Inbox" tone="pink" subtitle={me ? `${me.full_name} · ${unreadCount} unread` : 'Mentions, assignments, bounces and forwards for you'}>
         <button className="btn btn-ghost" disabled={unreadCount === 0} onClick={markAllRead}><CheckCheck size={14} /> Mark all as read</button>
-      </div>
+      </PageHeader>
 
       <div className="tab-bar">
         {TABS.map(([k, l]) => (
@@ -83,7 +80,7 @@ export default function InboxPage() {
         </div>)}
 
       {meId && shown.length === 0 && (
-        <div className="empty-state big"><DitherArt seed={tab === 'all' ? 21 : 4} size={120} /><div>{tab === 'all' ? 'Nothing here yet.' : 'Nothing to show in this tab.'}</div>
+        <div className="empty-state big"><MiniLoop width={220} height={116} /><div>{tab === 'all' ? 'Nothing here yet.' : 'Nothing to show in this tab.'}</div>
           <div className="muted-note">You will be notified when someone @mentions you, assigns you a task, bounces your work or forwards a task to your campaign.</div></div>)}
 
       {groups.map((g) => (

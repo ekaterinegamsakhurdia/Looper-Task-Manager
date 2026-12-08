@@ -169,6 +169,71 @@ export function dissolve(el, { origin, mode = 'radial', duration = 1100, cell = 
   })
 }
 
+// ── Opening a dialog or panel ───────────────────────────────────────────────
+/** Timing of the opening effect (ms): the particle loop assembles, then bursts while the content dithers in through it. */
+export const OPEN = { assemble: 340, reveal: 420 }
+const CLEAR = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'   // 1×1 transparent: masks the element away completely
+let openSeq = 0
+
+const setMask = (el, url) => { el.style.maskImage = url; el.style.webkitMaskImage = url }
+
+/**
+ * Hide `el` at once (before it is ever painted), show a dark tile in its place, tell <FxLayer> to play the particle loop over it,
+ * then reveal the real element cell by cell from the centre while the tile dithers away. Does nothing when effects are off.
+ * Returns a cancel function. Call it from a layout effect so the first paint is already masked.
+ */
+export function openReveal(el, { cell = 6 } = {}) {
+  if (!el || !fxAllowed() || el.__open) return undefined
+  const r = el.getBoundingClientRect()
+  if (!r.width || !r.height) return undefined
+  const id = ++openSeq
+  const tile = document.createElement('div')
+  tile.className = 'open-tile'
+  Object.assign(tile.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: getComputedStyle(el).borderRadius })
+  document.body.appendChild(tile)
+  el.classList.add('fx-opening')
+  const s = el.style
+  s.maskSize = '100% 100%'; s.webkitMaskSize = '100% 100%'; s.maskRepeat = 'no-repeat'; s.webkitMaskRepeat = 'no-repeat'; s.imageRendering = 'pixelated'
+  setMask(el, `url(${CLEAR})`)
+  const rect = { left: r.left, top: r.top, width: r.width, height: r.height }
+  let raf = 0, timer = 0, done = false, started = false
+  const finish = () => {
+    if (done) return
+    done = true
+    cancelAnimationFrame(raf); clearTimeout(timer)
+    setMask(el, ''); s.maskSize = ''; s.webkitMaskSize = ''; s.maskRepeat = ''; s.webkitMaskRepeat = ''; s.imageRendering = ''
+    el.classList.remove('fx-opening'); tile.remove(); delete el.__open
+    emitFx('open-end', { id, early: !started })
+  }
+  el.__open = finish
+  emitFx('open', { id, rect })
+
+  const cw = Math.ceil(r.width / cell), ch = Math.ceil(r.height / cell)
+  const mk = () => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d'); return { c, x, img: x.createImageData(cw, ch) } }
+  const real = mk(), back = mk()
+  const far = Math.hypot(cw / 2, ch / 2)
+  timer = setTimeout(() => {
+    started = true
+    const t0 = performance.now()
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / (OPEN.reveal * slow())), e = t * t * (3 - 2 * t)
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+        const shown = e * 1.4 > Math.hypot(x - cw / 2, y - ch / 2) / far + bayer(x, y) * 0.28
+        const i = (y * cw + x) * 4
+        real.img.data[i] = real.img.data[i + 1] = real.img.data[i + 2] = 255; real.img.data[i + 3] = shown ? 255 : 0
+        back.img.data[i] = back.img.data[i + 1] = back.img.data[i + 2] = 255; back.img.data[i + 3] = shown ? 0 : 255
+      }
+      real.x.putImageData(real.img, 0, 0); back.x.putImageData(back.img, 0, 0)
+      setMask(el, `url(${real.c.toDataURL()})`)
+      const bu = `url(${back.c.toDataURL()})`
+      tile.style.maskImage = bu; tile.style.webkitMaskImage = bu; tile.style.maskSize = '100% 100%'; tile.style.webkitMaskSize = '100% 100%'; tile.style.imageRendering = 'pixelated'
+      if (t < 1) raf = requestAnimationFrame(step); else finish()
+    }
+    raf = requestAnimationFrame(step)
+  }, OPEN.assemble * slow())
+  return finish
+}
+
 // ── Still art, drawn once ───────────────────────────────────────────────────
 const cells = (cv, px) => ({ cw: Math.ceil(cv.clientWidth / px), ch: Math.ceil(cv.clientHeight / px) })
 

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Sparkles } from 'lucide-react'
 import { useData } from '../context/DataContext'
-import { burst, burstRect, drawGradient, drawLoadingLoop, drawStillBurst, dissolve, fxAllowed, fxOn, infinityBurst, PALETTES, reducedMotion, setFx, themeColors } from '../lib/dither'
+import LoopCanvas from './LoopCanvas'
+import { OPEN, burst, burstRect, drawGradient, drawLoadingLoop, drawStillBurst, dissolve, fxAllowed, fxOn, infinityBurst, PALETTES, reducedMotion, setFx, themeColors } from '../lib/dither'
 
 /** Re-runs `draw` whenever the canvas is resized or the theme flips. */
 function useCanvasDraw(draw, deps = []) {
@@ -28,12 +30,32 @@ export function DitherArt({ tone = 'accent', seed = 7, size = 150, label }) {
   return <canvas ref={ref} className="dither-art" style={{ width: size, height: size }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} />
 }
 
+/** Colour ramps for the page-header band: each page gets its own tint (dark theme: saturated → deep; light theme: pastel, low strength). */
+const TONES = {
+  violet: { dark: ['#7c5cfc', '#5b43d6', '#3b2c9c', '#251b66'], light: ['#6a5cff', '#8f84ff', '#b9b1ff', '#dcd8ff'] },
+  blue: { dark: ['#3b82f6', '#2563eb', '#1d3f9e', '#142a6b'], light: ['#3b82f6', '#7aaaf8', '#a9c6fb', '#d4e3fd'] },
+  teal: { dark: ['#14b8a6', '#0f8f84', '#0b5f5a', '#083a3c'], light: ['#14b8a6', '#6fd3c8', '#a8e6df', '#d3f3ef'] },
+  pink: { dark: ['#ec4899', '#b8337a', '#7a2255', '#4a1536'], light: ['#ec4899', '#f19bc5', '#f7c3de', '#fbe0ee'] },
+}
+
 /** A static dithered gradient that sits behind a page header. */
-export function DitherBackdrop() {
+export function DitherBackdrop({ tone = 'violet' }) {
   const ref = useCanvasDraw((cv, t) => {
-    drawGradient(cv, { colors: t.light ? ['#6a5cff', '#8f84ff', '#b9b1ff', '#dcd8ff'] : ['#7c5cfc', '#5b43d6', '#3b2c9c', '#251b66'], px: 3, from: [1, 0.15], alpha: t.light ? 0.55 : 0.85 })
-  })
+    const set = TONES[tone] || TONES.violet
+    drawGradient(cv, { colors: t.light ? set.light : set.dark, px: 3, from: [1, 0.15], alpha: t.light ? 0.42 : 0.85 })
+  }, [tone])
   return <canvas ref={ref} className="dither-backdrop" aria-hidden="true" />
+}
+
+/** The header every page opens with: title, subtitle, actions, on a dithered band in the page's own tint. */
+export function PageHeader({ title, subtitle, tone = 'violet', children }) {
+  return (
+    <div className="page-header dithered" data-tone={tone}>
+      <DitherBackdrop tone={tone} />
+      <div><div className="page-title">{title}</div><div className="page-subtitle">{subtitle}</div></div>
+      {children}
+    </div>
+  )
 }
 
 /** Two static dithered glows (violet top-left, blue bottom-right) for the sign-in scene. */
@@ -93,8 +115,26 @@ export function Cover({ kind, renderLogin, onGone }) {
 }
 
 /** Plays the small effects: Delivered, bounces, record months, the logo. Mounted once, inside the app. */
+/** The particle loop that plays over an opening dialog/panel: assembles from scattered dots, then bursts outward. */
+function OpenLoop({ rect, onDone }) {
+  const pointer = useRef({ x: 0, y: 0 })
+  const host = useRef(null)
+  useEffect(() => {
+    const k = window.__fxSlow || 1
+    const t1 = setTimeout(() => host.current?.querySelector('.loop-stage')?.__loop?.scatter?.(), OPEN.assemble * k)
+    const t2 = setTimeout(onDone, (OPEN.assemble + 950) * k)
+    return () => { clearTimeout(t1); clearTimeout(t2) }
+  }, [onDone])
+  return (
+    <div ref={host} className="open-loop" style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}>
+      <LoopCanvas pointer={pointer} open />
+    </div>
+  )
+}
+
 export function FxLayer() {
   const { getOptions, db } = useData()
+  const [opens, setOpens] = useState([])
   const stagesRef = useRef(null)
   stagesRef.current = getOptions('stage', { includeArchived: true })
   const dbRef = useRef(db); dbRef.current = db
@@ -122,6 +162,10 @@ export function FxLayer() {
         })
       } else if (d.type === 'record') {
         later(() => { const el = document.querySelector(d.selector || '.kpi.primary .kpi-value'); if (el) burstRect(el.getBoundingClientRect(), { count: 150, speed: 300, life: 900, drag: 0.93, colors: PALETTES.record }) })
+      } else if (d.type === 'open') {
+        setOpens((o) => [...o, { id: d.id, rect: d.rect }])
+      } else if (d.type === 'open-end') {
+        if (d.early) setOpens((o) => o.filter((x) => x.id !== d.id))
       } else if (d.type === 'logo') {
         const el = document.querySelector('.sidebar .logo-mark')
         if (el) { const r = el.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, { count: 55, speed: 160, life: 650, drag: 0.93, radius: 8, colors: PALETTES.signin }) }
@@ -130,7 +174,7 @@ export function FxLayer() {
     window.addEventListener('looper:fx', on)
     return () => window.removeEventListener('looper:fx', on)
   }, [])
-  return null
+  return opens.length ? createPortal(opens.map((o) => <OpenLoop key={o.id} rect={o.rect} onDone={() => setOpens((l) => l.filter((x) => x.id !== o.id))} />), document.body) : null
 }
 
 /** Turns the effects off / on for this device. */

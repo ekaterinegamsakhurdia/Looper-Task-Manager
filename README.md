@@ -1,9 +1,12 @@
-# Looper Tasks (v4.8)
+# Looper Tasks (v4.10)
 
 Internal task manager for Looper Agency: React 18 + Vite + Supabase.
 **Clients → Tasks → (forwarded to) Ad campaigns.** Briefs no longer exist: the brief is the task itself, opened as a half-page panel.
 
 ## What's in it
+- **The sign-in look, everywhere (v4.9)**: a near-black dark theme with the same violet/blue glow; a dithered header band on every page (violet Tasks and department boards, blue Clients and Customize, teal Ad Ops, pink Inbox, violet Reports); frosted-glass dialogs, side panels, menus and toasts with a thin prism-coloured edge; and a small cursor-reactive particle loop in empty tables, the empty Inbox and the Reports header. Light theme stays light (pale tints). The sparkle button in the sidebar and your OS "reduce motion" setting turn the animation off (the loop then shows one still frame).
+- **Opening animation (v4.10)**: every dialog (New task, edit/confirm dialogs), the half-page task brief and the record drawers open the same way as the sign-in scene: the 3D particle loop flies together from scattered dots over a dark tile, then bursts outward while the real content dithers in from the centre (about 0.8 s). Switching to another task inside an already open brief doesn't replay it. Turn it off with the sparkle button (or your OS "reduce motion"); dialogs then just open, and the old card-to-panel morph returns.
+- **Sign-in page**: the LT logo block is gone; "Looper Agency" is written under the loop; the card is rebuilt (Welcome back, show/hide password, registration hint at the foot).
 - **Tasks**: one record type. Table, board, saved views. Each task belongs to a client; its brief, notes, files/links, bounces and comments all live on the task.
 - **Two deadlines, both required**: *Internal deadline* (when the team is done) and *Client deadline* (what was promised). The internal one can't be after the client one; picking the client deadline suggests the internal one a day earlier. Overdue checks both.
 - **Several assignees**: pick as many people as needed. Each person is notified the moment they are added (at creation or later). You are not notified about your own action; the screen tells you who was.

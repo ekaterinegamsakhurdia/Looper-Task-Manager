@@ -9,7 +9,7 @@ import { nextColor, PALETTE } from '../lib/color'
 import OptionsEditor from '../components/OptionsEditor'
 import StyleGuide from '../components/StyleGuide'
 import SkeletonEditor from '../components/SkeletonEditor'
-import { DitherBackdrop } from '../components/Dither'
+import { PageHeader } from '../components/Dither'
 import { morph } from '../lib/morph'
 import { Avatar, ConfirmButton, Modal, SelectField, SortableList, Switch } from '../components/ui'
 
@@ -544,10 +544,7 @@ export default function SettingsPage({ onSignIn }) {
   }
   return (
     <div className="settings">
-      <div className="page-header dithered"><DitherBackdrop /><div>
-        <div className="page-title">Customize</div>
-        <div className="page-subtitle">Everything here changes the app for everyone, instantly.</div>
-      </div></div>
+      <PageHeader title="Customize" tone="blue" subtitle="Everything here changes the app for everyone, instantly." />
       <div className="tab-bar">
         {[['options', 'Options & colours'], ['team', 'Team'], ['properties', 'Properties'], ['workspace', 'Workspace'], ['style', 'Style guide']].map(([k, l]) => (
           <button key={k} className={`tab-btn${tab === k ? ' active' : ''}`} onClick={() => morph(() => setTab(k))}>{l}</button>))}

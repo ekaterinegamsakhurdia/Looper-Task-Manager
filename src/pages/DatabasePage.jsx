@@ -11,6 +11,12 @@ import TaskBrief from '../components/TaskBrief'
 import { morph, clicked } from '../lib/morph'
 import { assignmentNote } from '../lib/assign'
 import NewRecordModal from '../components/NewRecordModal'
+import { PageHeader } from '../components/Dither'
+import { OpenAside } from '../components/OpenFx'
+import { fxAllowed } from '../lib/dither'
+
+/** Each page's header band has its own tint (the sign-in violet and blue, plus teal and pink). */
+const PAGE_TONE = { tasks: 'violet', clients: 'blue', campaigns: 'teal' }
 
 const BOARDABLE = (p) => ['select', 'person', 'relation'].includes(p.type)
 
@@ -62,12 +68,13 @@ export default function DatabasePage({ entity, scope = null }) {
   const panelSel = entity === 'tasks' ? '.brief-pane' : '.drawer'
   const openRecord = (id) => {
     if (openId && openId !== id) return morph(() => setOpenId(id), { kind: 'swap' })
+    if (fxAllowed()) return setOpenId(id)        // the particle loop opens it (OpenFx); the morph is the fallback
     morph(() => setOpenId(id), { from: document.querySelector(`[data-row-id="${id}"]`), dest: panelSel })
   }
   const closeRecord = () => { const id = openId; morph(() => setOpenId(null), { from: panelSel, dest: `[data-row-id="${id}"]` }) }
-  const openCreate = (preset) => morph(() => setCreating({ preset }), { from: clicked('button') || '[data-morph="new"]', dest: '.modal' })
+  const openCreate = (preset) => fxAllowed() ? setCreating({ preset }) : morph(() => setCreating({ preset }), { from: clicked('button') || '[data-morph="new"]', dest: '.modal' })
   const closeCreate = () => morph(() => setCreating(null), { from: '.modal', dest: '[data-morph="new"]' })
-  const afterCreate = (r) => morph(() => { setCreating(null); setOpenId(r.id) }, { from: '.modal', dest: panelSel })
+  const afterCreate = (r) => fxAllowed() ? (setCreating(null), setOpenId(r.id)) : morph(() => { setCreating(null); setOpenId(r.id) }, { from: '.modal', dest: panelSel })
 
   const ctx = useMemo(() => ({ propMap, meId, today, optionsFor, labelFor }), [propMap, meId, today, optionsFor, labelFor])
   const filtered = useMemo(() => applyView(rowsRaw, draft, ctx, search), [rowsRaw, draft, ctx, search])
@@ -151,15 +158,11 @@ export default function DatabasePage({ entity, scope = null }) {
   return (
     <div className={`db-split${openRow && entity === 'tasks' ? ' has-pane' : ''}`}>
     {openRow && entity === 'tasks' && (
-      <aside className="brief-pane" aria-label="Task brief"><TaskBrief key={openRow.id} row={openRow} onClose={closeRecord} /></aside>)}
+      <OpenAside className="brief-pane" aria-label="Task brief"><TaskBrief key={openRow.id} row={openRow} onClose={closeRecord} /></OpenAside>)}
     <div className="db-page">
-      <div className="page-header">
-        <div>
-          <div className="page-title">{scope ? `${scope.value} board` : def.label}</div>
-          <div className="page-subtitle">{rowsRaw.length} {def.singular}{rowsRaw.length === 1 ? '' : 's'}{scope && ` · every ${def.singular} of the ${scope.value} department`}
-            {entity === 'campaigns' && ' · one row per running ad campaign — update Last Reported every time a report is sent'}</div>
-        </div>
-      </div>
+      <PageHeader title={scope ? `${scope.value} board` : def.label} tone={PAGE_TONE[entity] || 'violet'}
+        subtitle={<>{rowsRaw.length} {def.singular}{rowsRaw.length === 1 ? '' : 's'}{scope && ` · every ${def.singular} of the ${scope.value} department`}
+          {entity === 'campaigns' && ' · one row per running ad campaign — update Last Reported every time a report is sent'}</>} />
 
       <ViewBar entity={entity} views={views} activeId={active?.id} onSelect={selectView} config={draft} setConfig={setConfig}
         dirty={dirty && !!active} props={props} groups={groups} search={search} setSearch={setSearch}

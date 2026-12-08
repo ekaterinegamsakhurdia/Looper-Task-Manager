@@ -491,8 +491,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .mini-select:
 .loop-fallback i:nth-child(3) { inset: 18%; animation-duration: 34s; opacity: .4; }
 @keyframes as-spin { to { transform: rotate(360deg); } }
 
-.as-brand { position: absolute; top: 28px; left: clamp(20px, 3.2vw, 44px); z-index: 5; }
-.as-brand .sidebar-logo { border: 0; padding: 0; }
 .as-main { position: relative; z-index: 4; height: 100%; display: grid; place-items: center end; padding: 24px clamp(20px, 8vw, 150px); }
 
 .as-card {
@@ -523,7 +521,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .mini-select:
 @media (max-width: 899px) {
   .as-main { place-items: end center; padding: 20px 16px 24px; }
   .as-card { width: 100%; max-width: 440px; padding: 26px 22px 22px; }
-  .as-brand { top: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .loop-stage { transition: none; } .as-card { transition: none; } }
 
@@ -624,3 +621,104 @@ html[data-vt='morph']::view-transition-old(root), html[data-vt='morph']::view-tr
 .fx-toggle { color: var(--text-3, var(--text-2)); }
 .fx-toggle.on { color: var(--violet); }
 .page-header.dithered .btn-ghost { background: var(--surface); }
+
+
+/* ══ v4.9 · Sign-in card and wordmark ═══════════════════════════════════════ */
+/* "Looper Agency" sits under the loop (the loop's centre is at 33% / 50% on wide screens, 50% / 28% on phones) */
+.as-wordmark { position: absolute; z-index: 4; left: 33%; top: 85%; transform: translateX(-50%); display: grid; justify-items: center; gap: 14px; pointer-events: none;
+  color: #EAF0FF; animation: as-fade 1.6s var(--ease) .5s both; }
+.as-wordmark span { font-size: clamp(20px, 1.9vw, 28px); font-weight: 600; letter-spacing: .04em; text-shadow: 0 0 28px rgba(110, 120, 255, .55); white-space: nowrap; }
+.as-wordmark i { display: block; width: 76px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #8f6bff 22%, #4dc3ff 52%, #ff4d8d 80%, transparent); opacity: .85; box-shadow: 0 0 14px rgba(110, 140, 255, .55); }
+@keyframes as-fade { from { opacity: 0; transform: translateX(-50%) translateY(8px); } to { opacity: 1; transform: translateX(-50%); } }
+
+.as-card { width: 440px; padding: 42px 38px 30px; border-color: rgba(255, 255, 255, .09);
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(124, 92, 252, .22), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .015)), rgba(5, 8, 20, .76);
+  box-shadow: 0 50px 110px rgba(0, 0, 0, .6), 0 0 0 1px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -40px 60px rgba(46, 107, 255, .05); }
+.as-card::before { opacity: .8; }
+.as-card > * { animation: as-rise .7s var(--ease) both; }
+.as-card > :nth-child(2) { animation-delay: .06s; } .as-card > :nth-child(3) { animation-delay: .12s; } .as-card > :nth-child(4) { animation-delay: .18s; }
+@keyframes as-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.as-card h2 { margin: 0 0 10px; font-size: 30px; line-height: 1.12; font-weight: 650; letter-spacing: -.025em; color: #F4F7FF; }
+.as-card .muted-note { margin: 0 0 26px; font-size: var(--fs-md); line-height: 1.55; color: #A9B6CE; }
+.as-card .field { margin-bottom: 16px; }
+.as-card .field label { display: block; margin-bottom: 7px; font-size: var(--fs-sm); font-weight: 550; color: #CBD5E8; }
+.as-card .form-input { height: 48px; padding: 0 16px; font-size: var(--fs-md); color: #F4F7FF; border-radius: var(--r-3);
+  background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .11);
+  transition: border-color var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease), background var(--dur-2) var(--ease); }
+.as-card .form-input:hover { border-color: rgba(255, 255, 255, .2); }
+.as-card .form-input:focus { outline: none; background: rgba(124, 92, 252, .08); border-color: rgba(160, 138, 255, .75); box-shadow: 0 0 0 4px rgba(124, 92, 252, .2), 0 0 24px rgba(124, 92, 252, .2); }
+.as-card .form-input:-webkit-autofill { -webkit-text-fill-color: #F4F7FF; -webkit-box-shadow: 0 0 0 100px #0c1226 inset; caret-color: #F4F7FF; }
+.pw-wrap { position: relative; }
+.pw-wrap .form-input { padding-right: 48px; }
+.pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); border-radius: var(--r-2); cursor: pointer; transition: color var(--dur-1), background var(--dur-1); }
+.pw-toggle:hover { color: var(--text); background: rgba(255, 255, 255, .07); }
+.pw-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+.as-card .form-error, .as-card .form-info { margin: 2px 0 4px; border-radius: var(--r-2); }
+.as-card .modal-actions { margin-top: 22px; }
+.as-card .btn-primary, .as-card > .btn { position: relative; overflow: hidden; height: 50px; border-radius: var(--r-3); font-size: var(--fs-lg); letter-spacing: .01em;
+  background: linear-gradient(120deg, #7C5CFC 0%, #5B6CFF 55%, #3b82f6 100%);
+  box-shadow: 0 14px 34px rgba(91, 108, 255, .42), inset 0 1px 0 rgba(255, 255, 255, .32), inset 0 -1px 0 rgba(0, 0, 0, .2); transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease), filter var(--dur-2); }
+.as-card .btn-primary::after, .as-card > .btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .28) 50%, transparent 65%); transform: translateX(-120%); transition: transform .7s var(--ease); pointer-events: none; }
+.as-card .btn-primary:hover:not(:disabled)::after, .as-card > .btn:hover::after { transform: translateX(120%); }
+.as-card .btn-primary:hover:not(:disabled), .as-card > .btn:hover { filter: none; transform: translateY(-1px); box-shadow: 0 18px 40px rgba(91, 108, 255, .52), inset 0 1px 0 rgba(255, 255, 255, .38); }
+.as-card .btn-primary:active:not(:disabled) { transform: translateY(0); }
+.as-card .btn-primary:disabled { opacity: .45; box-shadow: none; cursor: not-allowed; }
+.as-card .btn-primary:focus-visible, .as-card > .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.as-card .link-btn { display: block; margin: 16px auto 0; color: #9FB0CC; font-size: var(--fs-sm); transition: color var(--dur-1); }
+.as-card .link-btn:hover { color: #fff; }
+.as-foot { margin: 24px 0 0; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .08); text-align: center; font-size: var(--fs-xs); line-height: 1.55; color: #8C9BB6; }
+@media (max-width: 899px) { .as-card { width: 100%; max-width: 440px; padding: 30px 24px 24px; } .as-card h2 { font-size: 26px; } .as-wordmark { gap: 10px; left: 50%; top: calc(16% + min(30vw, 16vh) + 12px); } .as-wordmark i { display: none; } }
+@media (prefers-reduced-motion: reduce) { .as-card > *, .as-wordmark { animation: none; } .as-card .btn-primary::after { display: none; } }
+
+
+/* ══ v4.9 · The sign-in look, app-wide ══════════════════════════════════════
+   Darker base (tokens.css), an ambient glow, dithered page headers, glass floating surfaces with a prism rim. */
+.main-area { background: var(--page-glow); }
+.sidebar { background: linear-gradient(180deg, color-mix(in srgb, var(--violet) 8%, var(--surface)), var(--surface) 38%); }
+.logo-mark { background: linear-gradient(135deg, var(--violet), color-mix(in srgb, var(--violet) 55%, #2e6bff)); box-shadow: 0 6px 18px color-mix(in srgb, var(--violet) 40%, transparent), inset 0 1px 0 rgba(255, 255, 255, .25); }
+
+/* page headers: a band for every page (PageHeader in Dither.jsx) */
+.page-header.dithered { padding: 18px 22px; margin-bottom: 14px; }
+.page-header.dithered .page-title { letter-spacing: -.02em; }
+[data-theme='dark'] .page-header.dithered, :root:not([data-theme]) .page-header.dithered { border-color: var(--border2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); }
+.page-header.dithered .row-gap { align-items: center; }
+
+/* the small particle loop: a dark tile that works in both themes */
+.mini-loop { position: relative; flex: none; margin: 0 auto 10px; border-radius: var(--r-4); overflow: hidden; isolation: isolate;
+  background: radial-gradient(90% 90% at 25% 20%, #0b1238, #02040e 70%); box-shadow: 0 10px 30px rgba(2, 4, 14, .35); }
+.mini-loop::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 3; opacity: .7;
+  background: conic-gradient(from 200deg, rgba(255, 77, 141, .9), rgba(255, 179, 71, .45), rgba(77, 255, 176, .55), rgba(77, 195, 255, .9), rgba(143, 107, 255, .9), rgba(255, 77, 141, .9));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.mini-loop .loop-stage { z-index: 1; }
+.page-header .mini-loop { margin: 0 6px 0 0; border-radius: var(--r-3); }
+@media (max-width: 1000px) { .page-header .mini-loop { display: none; } }
+
+/* glass: modals, drawers, menus and toasts see through to a blurred app; the brief pane keeps a solid body with a sheen */
+.modal-overlay, .drawer-overlay { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.modal { position: relative; background: var(--sheen), var(--glass); border-color: var(--rim-edge); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%); }
+.drawer { position: relative; background: var(--sheen), var(--glass-2); border-left-color: var(--rim-edge); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%); }
+.pop { background: var(--sheen), var(--glass-2); border-color: var(--rim-edge); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); }
+.toast { background: var(--sheen), var(--glass-2); border-color: var(--rim-edge); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.toast.error { border-color: var(--danger); }
+.brief-pane { position: relative; background: var(--sheen), var(--surface); border-right-color: var(--rim-edge); }
+/* the prism rim: a thin spectrum line on the dialog's edge (conic on rounded modals, a vertical line on side panels) */
+.modal::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2; opacity: var(--rim-o);
+  background: conic-gradient(from 210deg, rgba(255, 77, 141, .85), rgba(255, 179, 71, .4), rgba(77, 255, 176, .5), rgba(77, 195, 255, .85), rgba(143, 107, 255, .85), rgba(255, 77, 141, .85));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.drawer::before, .brief-pane::before { content: ''; position: absolute; top: 0; bottom: 0; width: 1px; pointer-events: none; z-index: 2; opacity: calc(var(--rim-o) + .1);
+  background: linear-gradient(180deg, transparent, #8f6bff 18%, #4dc3ff 48%, #ff4d8d 80%, transparent); }
+.drawer::before { left: -1px; }
+.brief-pane::before { right: -1px; }
+@media (prefers-reduced-transparency: reduce) { .modal, .drawer, .pop, .toast { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface2); } }
+
+
+/* ══ v4.10 · Opening effect: the particle loop assembles over a dialog / panel, then the content dithers in ═══ */
+.fx-opening { animation: none !important; }                        /* no slide/pop underneath: the loop is the entrance */
+.open-tile { position: fixed; z-index: calc(var(--z-modal) + 1); pointer-events: none; overflow: hidden;
+  background: radial-gradient(90% 90% at 25% 20%, #0b1238, #02040e 70%); box-shadow: 0 18px 50px rgba(2, 4, 14, .45); }
+.open-loop { position: fixed; z-index: calc(var(--z-modal) + 2); pointer-events: none; overflow: hidden; }
+.open-loop .loop-stage { transition: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .open-tile, .open-loop { display: none; } }

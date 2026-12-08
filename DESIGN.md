@@ -53,6 +53,16 @@ Geist (text), Noto Sans Georgian (ქართული; the browser falls back 
 - Still art: `drawStillBurst` (empty/error states), `drawGradient` (header backdrop), `drawLoadingLoop`. All redraw on resize and theme change.
 - Gate: `fxAllowed()` = not turned off on this device (`localStorage looper:fx`) and no `prefers-reduced-motion`. Test hook: `window.__fxSlow = n` slows everything n×.
 
+## The sign-in look, app-wide (v4.9)
+- **Tokens**: dark `--page #02050D`, `--surface #070D1A` (was navy); new `--page-glow`, `--sheen`, `--glass`, `--glass-2`, `--rim-o`, `--rim-edge` (light theme has its own softer values).
+- **Header band**: `PageHeader` (Dither.jsx) = title + subtitle + actions over `DitherBackdrop tone=…` (`violet | blue | teal | pink`; pale and ~40% strength in light theme). Tone per page lives in `PAGE_TONE` (DatabasePage) or the page itself.
+- **Glass**: `.modal`, `.drawer`, `.pop`, `.toast` use `var(--sheen), var(--glass)` + backdrop blur; modals get a conic prism rim (`::before`), side panels a 1px spectrum line. `prefers-reduced-transparency` falls back to a solid surface.
+- **MiniLoop** (`MiniLoop.jsx` → `LoopCanvas mini`): ~6,000 particles, 2px cells, tighter cursor radius, always on a dark tile; pauses off-screen / hidden tab; one still frame when effects are off.
+- **Sign-in page**: no logo block; `.as-wordmark` under the loop (85% down on wide screens, `16% + min(30vw,16vh)` on narrow ones, where the loop is also smaller and higher).
+
+## Opening effect (v4.10)
+`openReveal(el)` (lib/dither.js; used through `useOpenFx` / `OpenAside` in OpenFx.jsx, called from `<Modal>`, the brief pane and the record drawers) masks the element away before its first paint, adds a dark `.open-tile` in its place and emits `open`. `<FxLayer>` mounts `OpenLoop`, a `LoopCanvas open` (15k particles, 3px cells, starts scattered, stiff spring 85) over the same rectangle; at `OPEN.assemble` (340 ms) it calls `__loop.scatter()` and `openReveal` starts a radial ordered-dither reveal (`OPEN.reveal`, 420 ms) of the real element while the tile is erased by the inverse mask. Everything is removed afterwards (`finish()` is idempotent and runs if the element unmounts early). Gated by `fxAllowed()`; `DatabasePage` skips the card→panel morph for opening when it is on.
+
 ## Sign-in and registration scene
 `AuthScene.jsx` is the full-screen stage for sign-in, registration links and "no access". It is always dark (the theme switch doesn't apply there) and nothing from the app renders behind it.
 - **Layers** (back → front): near-black base, two static dithered glows (violet top-left, blue bottom-right), faint blurred blobs and prism bands, the particle loop, film grain, then the glass card. Each layer moves a different distance with the pointer (`--px` / `--py`, smoothed), which is the parallax. The card tilts slightly and its prism-coloured rim slides as you move.

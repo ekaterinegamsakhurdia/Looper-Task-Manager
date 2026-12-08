@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Check, ChevronDown, GripVertical, X } from 'lucide-react'
 import { badgeStyle, PALETTE } from '../lib/color'
 import { lastPointer } from '../lib/morph'
+import { useOpenFx } from './OpenFx'
 
 /** Floating panel anchored to its trigger; rendered in a portal so tables never clip it. */
 export function Popover({ trigger, children, align = 'left', width = 280 }) {
@@ -191,12 +192,13 @@ export function ColorSwatchPicker({ value, onChange }) {
 
 export function Modal({ title, onClose, children, width = 440 }) {
   const box = useRef(null)
+  useOpenFx(box)                                // the particle loop assembles over it, then the dialog dithers in
   useLayoutEffect(() => {                       // every dialog grows out of the place that was clicked
     const m = box.current
     if (!m) return
     const r = m.getBoundingClientRect(), { x, y } = lastPointer()
     m.style.transformOrigin = `${Math.min(Math.max(x - r.left, 0), r.width)}px ${Math.min(Math.max(y - r.top, 0), r.height)}px`
-    if (!document.documentElement.dataset.vt) m.classList.add('pop')     // a morph already animates it
+    if (!document.documentElement.dataset.vt && !m.__open) m.classList.add('pop')     // a morph already animates it
   }, [])
   useEffect(() => {
     const k = (e) => { if (e.key === 'Escape') onClose() }

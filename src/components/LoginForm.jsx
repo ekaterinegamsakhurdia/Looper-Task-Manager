@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 /** Email + password sign-in, with "Forgot password?" (sends Supabase's reset email). */
@@ -10,6 +11,7 @@ export default function LoginForm({ onDone, onCancel }) {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
+  const [show, setShow] = useState(false)
 
   const submit = async (e) => {
     e.preventDefault()
@@ -30,7 +32,11 @@ export default function LoginForm({ onDone, onCancel }) {
         <input className="form-input" type="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" /></div>
       {mode === 'signin' && (
         <div className="field"><label>Password</label>
-          <input className="form-input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></div>)}
+          <div className="pw-wrap">
+            <input className="form-input" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+            <button type="button" className="pw-toggle" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} tabIndex={0}>
+              {show ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+          </div></div>)}
       {error && <div className="form-error">{error}</div>}
       {info && <div className="form-info">{info}</div>}
       <div className="modal-actions">

@@ -7,6 +7,7 @@ import { Avatar, Tag } from '../components/ui'
 import { fmtDate } from '../components/Property'
 import RecordDrawer from '../components/RecordDrawer'
 import { DitherBackdrop } from '../components/Dither'
+import MiniLoop from '../components/MiniLoop'
 import { emitFx } from '../lib/dither'
 
 const pct = (x) => (x === null ? '—' : `${Math.round(x * 100)}%`)
@@ -154,6 +155,7 @@ export default function ReportsPage() {
           <div className="page-subtitle">What was delivered and how often it bounced · {periodLabel(period)}</div>
         </div>
         <div className="row-gap">
+          <MiniLoop className="header-mark" width={132} height={62} />
           <button className="btn btn-ghost" onClick={exportSummary}><Download size={14} /> Summary CSV</button>
           <button className="btn btn-ghost" onClick={exportDeliveries}><Download size={14} /> Deliveries CSV</button>
         </div>

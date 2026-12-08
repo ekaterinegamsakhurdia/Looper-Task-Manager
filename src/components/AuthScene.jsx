@@ -8,7 +8,7 @@ const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(pre
  * Full-screen stage for sign-in and registration: gradient, prism light, grain and the 3D loop,
  * all moving at different depths with the pointer. Always dark. Nothing from the app renders behind it.
  */
-export default function AuthScene({ brand, children }) {
+export default function AuthScene({ org = 'Looper Agency', children }) {
   const root = useRef(null)
   const pointer = useRef({ x: 0, y: 0 })
   const still = reduced()
@@ -43,7 +43,7 @@ export default function AuthScene({ brand, children }) {
       <div className="as-layer as-prism"><i /><i /><i /><i /></div>
       <LoopCanvas pointer={pointer} still={still} />
       <div className="as-grain" />
-      <header className="as-brand">{brand}</header>
+      <div className="as-wordmark" aria-hidden="true"><span>{org}</span><i /></div>
       <main className="as-main"><div className="as-card login-card">{children}</div></main>
     </div>
   )

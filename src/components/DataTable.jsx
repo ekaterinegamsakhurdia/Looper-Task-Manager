@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight } from 'lucide-react'
 import { PropertyCell } from './Property'
 import { Tag } from './ui'
-import { DitherArt } from './Dither'
+import MiniLoop from './MiniLoop'
 
 export default function DataTable({ rows, columns, groups, sort, onSortChange, onOpen, onCellChange, total, emptyText }) {
   const [collapsed, setCollapsed] = useState(() => new Set())
@@ -60,7 +60,7 @@ export default function DataTable({ rows, columns, groups, sort, onSortChange, o
             : rows.map(renderRow)}
           {empty && (
             <tr className="empty-row"><td colSpan={columns.length}>
-              <DitherArt seed={total === 0 ? 5 : 9} size={110} />
+              <MiniLoop width={220} height={116} />
               <div>{emptyText || (total === 0 ? 'Nothing here yet.' : 'No results — try changing the filters or search.')}</div></td></tr>)}
         </tbody>
       </table>

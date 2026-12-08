@@ -80,10 +80,11 @@ function Brand({ settings }) {
 function LoginScreen() {
   const { settings } = useData()
   return (
-    <AuthScene brand={<Brand settings={settings} />}>
-      <h2>Sign in</h2>
-      <p className="muted-note">Use your work email and password. New here? Open the registration link your developer sent you.</p>
+    <AuthScene org={settings.org_name}>
+      <h2>Welcome back</h2>
+      <p className="muted-note">Sign in with your work email to open your dashboard.</p>
       <LoginForm />
+      <p className="as-foot">New here? Open the registration link your developer sent you.</p>
     </AuthScene>
   )
 }
@@ -92,7 +93,7 @@ function NoAccessScreen() {
   const { email, signOut } = useAuth()
   const { settings } = useData()
   return (
-    <AuthScene brand={<Brand settings={settings} />}>
+    <AuthScene org={settings.org_name}>
       <h2>No access yet</h2>
       <p className="muted-note"><strong>{email}</strong> is signed in, but this email is not on the team list (or the person is inactive). Ask a developer to add you under Customize → Team.</p>
       <button className="btn btn-primary" onClick={signOut}><LogOut size={14} /> Sign out</button>

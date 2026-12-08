@@ -36,11 +36,7 @@ export default function RegisterScreen({ token, onDone }) {
 
   const leave = () => { clearInviteToken(); onDone() }
   return (
-    <AuthScene brand={(
-      <div className="sidebar-logo">
-        <div className="logo-mark">{settings.logo_text}</div>
-        <div><div className="logo-name">{settings.app_name}</div><div className="logo-org">{settings.org_name}</div></div>
-      </div>)}>
+    <AuthScene org={settings.org_name}>
       {!info && <p className="muted-note">Checking your invitation…</p>}
       {info && !info.ok && (<>
         <h2>{info.reason === 'expired' ? 'This link has expired' : 'This link doesn’t work'}</h2>
