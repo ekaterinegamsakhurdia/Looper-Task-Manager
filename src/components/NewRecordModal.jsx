@@ -5,15 +5,14 @@ import { PropertyInput } from './Property'
 import { Modal } from './ui'
 
 const FIELDS = {
-  tasks: ['client_id', 'brief_id', 'stage', 'priority', 'department', 'assigned_to', 'deadline'],
-  briefs: ['client_id', 'campaign_id', 'status', 'brief_type', 'am_owner_id'],
+  tasks: ['client_id', 'task_type', 'department', 'priority', 'stage', 'assigned_to', 'deadline', 'description'],
   clients: ['am_owner_id', 'status', 'tier', 'industry', 'platforms'],
   campaigns: ['client_id', 'status', 'start_date', 'am_owner_ids', 'advertiser_ids'],
 }
-const REQUIRED = { briefs: 'client_id', campaigns: 'client_id' }
+const REQUIRED = { tasks: 'client_id', campaigns: 'client_id' }
 
 export default function NewRecordModal({ entity, preset = {}, onClose, onCreated }) {
-  const { props, getOptions, insertRow, rows, notify } = useData()
+  const { props, getOptions, insertRow, notify } = useData()
   const def = ENTITIES[entity]
   const list = props[entity]
   const titleProp = list.find((p) => p.title)
@@ -21,7 +20,6 @@ export default function NewRecordModal({ entity, preset = {}, onClose, onCreated
   const [values, setValues] = useState(() => ({
     [titleProp.key]: '',
     ...(entity === 'tasks' ? { stage: firstOption('stage'), priority: getOptions('priority')[2]?.value ?? firstOption('priority') } : {}),
-    ...(entity === 'briefs' ? { status: firstOption('brief_status') } : {}),
     ...(entity === 'clients' ? { status: firstOption('client_status') } : {}),
     ...(entity === 'campaigns' ? { status: firstOption('campaign_status') } : {}),
     ...preset,
@@ -36,10 +34,6 @@ export default function NewRecordModal({ entity, preset = {}, onClose, onCreated
     if (missing) return notify(`Please choose a ${list.find((p) => p.key === REQUIRED[entity]).label}`, 'error')
     const row = { ...values, [titleProp.key]: String(values[titleProp.key]).trim() }
     for (const k of Object.keys(row)) if (row[k] === undefined) delete row[k]
-    if (entity === 'tasks' && row.brief_id) {   // inherit client / campaign from the brief
-      const b = rows.briefs.find((x) => x.id === row.brief_id)
-      if (b) { row.client_id ||= b.client_id; if (row.campaign_id == null) row.campaign_id = b.campaign_id }
-    }
     setSaving(true)
     const { data } = await insertRow(def.table, row)
     setSaving(false)

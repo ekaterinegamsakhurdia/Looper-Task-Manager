@@ -5,10 +5,12 @@ import { ENTITIES, setPatch } from '../lib/properties'
 import { PropertyInput } from './Property'
 import { ConfirmButton } from './ui'
 import TaskExtras from './TaskExtras'
+import { CampaignTasks, ClientTasks } from './LinkedTasks'
 
 /** Side panel showing every property of a record, editable in place (Notion's "open page"). */
 export default function RecordDrawer({ entity, row, onClose }) {
-  const { props, updateRow, deleteRow, isDeveloper, notify } = useData()
+  const { props, rows, updateRow, deleteRow, isDeveloper, notify } = useData()
+  const [nestedId, setNestedId] = useState(null)       // a task opened from inside a client / campaign
   const def = ENTITIES[entity]
   const list = props[entity]
   const titleProp = list.find((p) => p.title)
@@ -16,10 +18,10 @@ export default function RecordDrawer({ entity, row, onClose }) {
   useEffect(() => { setTitle(row[titleProp.key] || '') }, [row.id, row[titleProp.key]])
 
   useEffect(() => {
-    const k = (e) => { if (e.key === 'Escape') onClose() }
+    const k = (e) => { if (e.key === 'Escape' && !nestedId) onClose() }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
-  }, [onClose])
+  }, [onClose, nestedId])
 
   const change = (prop, value) => updateRow(def.table, row.id, setPatch(row, prop, value))
   const commitTitle = () => {
@@ -49,12 +51,16 @@ export default function RecordDrawer({ entity, row, onClose }) {
               </div>))}
           </div>
           {entity === 'tasks' && <TaskExtras task={row} />}
+          {entity === 'campaigns' && <CampaignTasks campaign={row} onOpenTask={setNestedId} />}
+          {entity === 'clients' && <ClientTasks client={row} onOpenTask={setNestedId} />}
           {isDeveloper && (
             <div className="drawer-foot">
               <ConfirmButton label={`Delete ${def.singular}`} icon={<Trash2 size={13} />} onConfirm={remove} />
             </div>)}
         </div>
       </aside>
+      {nestedId && rows.tasks.find((t) => t.id === nestedId) &&
+        <RecordDrawer entity="tasks" row={rows.tasks.find((t) => t.id === nestedId)} onClose={() => setNestedId(null)} />}
     </div>
   )
 }

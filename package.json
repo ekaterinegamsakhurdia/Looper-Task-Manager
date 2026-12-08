@@ -7,8 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test src/lib/filters.test.js",
-    "gen:defaults": "node scripts/gen-defaults-sql.mjs > supabase/02_defaults.sql"
+    "test": "node --test src/lib/filters.test.js src/lib/report.test.js",
+    "gen:defaults": "node scripts/gen-defaults-sql.mjs > supabase/02_defaults.sql",
+    "gen:testdata": "node scripts/gen-test-data.mjs > supabase/03_test_data.sql"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.39.0",

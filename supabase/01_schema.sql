@@ -1,20 +1,26 @@
 -- ============================================================================
--- Looper Tasks — schema v3
+-- Looper Tasks — schema v4
 -- Run 1st in the Supabase SQL Editor. Safe to re-run: it drops only the app's own
 -- tables (never auth.users, never the whole schema) and recreates them.
 --   01_schema.sql  → structure, security, functions        (this file)
 --   02_defaults.sql → default options / views / developer   (generated from brand.js)
 --   03_test_data.sql → synthetic employees, clients, tasks  (optional, delete later)
+--
+-- v4: briefs are merged into tasks; notifications inbox; roles + accounts; delivery
+-- reports. Re-running this file RESETS all app data (test data only!) — it never
+-- touches auth.users, so existing logins survive.
 -- ============================================================================
 
 -- ── Clean slate (app tables only) ───────────────────────────────────────────
-DROP TABLE IF EXISTS revision_log, task_attachments, task_comments, tasks, briefs,
+DROP TABLE IF EXISTS notifications, revision_log, task_attachments, task_comments, tasks, briefs,
   ad_campaigns, clients, employees, config_options, saved_views, custom_properties,
   workspace_settings, app_admins CASCADE;
 DROP TYPE IF EXISTS task_stage, task_priority, department, bounce_type, client_tier,
   client_status_enum, ad_campaign_status, brief_status CASCADE;
 DROP FUNCTION IF EXISTS is_developer(), option_refs(text), option_usage(text, text),
-  rename_option(text, text, text), delete_option(text, text, text), touch_updated_at() CASCADE;
+  rename_option(text, text, text), delete_option(text, text, text), touch_updated_at(),
+  is_signed_in(), is_open(), is_member(), my_employee_id(), notify_employees(uuid[], uuid, text, uuid, text, jsonb),
+  trg_tasks_before(), trg_tasks_after(), trg_comments_after(), trg_revision_after(), trg_employee_username() CASCADE;
 
 -- ── Core tables ─────────────────────────────────────────────────────────────
 -- Stage / priority / department / status columns are plain TEXT on purpose: the
@@ -25,11 +31,15 @@ CREATE TABLE employees (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   full_name   text NOT NULL,
   email       text UNIQUE NOT NULL,
-  role        text,
+  username    text CHECK (username ~ '^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$'),   -- the @handle used in comments
+  role        text,                   -- from config_options kind 'role'
   department  text,
+  active      boolean NOT NULL DEFAULT true,
+  has_login   boolean NOT NULL DEFAULT false,   -- a Supabase login was created for this person
   avatar_url  text,
   created_at  timestamptz NOT NULL DEFAULT now()
 );
+CREATE UNIQUE INDEX idx_employees_username ON employees (lower(username));
 
 CREATE TABLE clients (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -65,27 +75,12 @@ CREATE TABLE ad_campaigns (
   updated_at     timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE briefs (
-  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  title                text NOT NULL,
-  client_id            uuid NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
-  campaign_id          bigint REFERENCES ad_campaigns(id) ON DELETE SET NULL,
-  am_owner_id          uuid REFERENCES employees(id) ON DELETE SET NULL,
-  copywriter_id        uuid REFERENCES employees(id) ON DELETE SET NULL,
-  status               text DEFAULT 'Copy',
-  brief_type           text,
-  content              text,
-  committed_task_count int NOT NULL DEFAULT 0,
-  custom               jsonb NOT NULL DEFAULT '{}',
-  created_at           timestamptz NOT NULL DEFAULT now(),
-  updated_at           timestamptz NOT NULL DEFAULT now()
-);
-
+-- A task belongs directly to a client. When it is finished it is FORWARDED to one of
+-- that client's ad campaigns (campaign_id) and everything on the task goes with it.
 CREATE TABLE tasks (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   title           text NOT NULL,
-  brief_id        uuid REFERENCES briefs(id) ON DELETE SET NULL,
-  client_id       uuid REFERENCES clients(id) ON DELETE SET NULL,
+  client_id       uuid NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
   campaign_id     bigint REFERENCES ad_campaigns(id) ON DELETE SET NULL,
   stage           text DEFAULT 'Not started',
   priority        text DEFAULT 'P3',
@@ -93,11 +88,17 @@ CREATE TABLE tasks (
   task_type       text,
   assigned_to     uuid[] NOT NULL DEFAULT '{}',
   deadline        date,
+  description     text,                 -- the brief: what to make
+  notes           text,
   bounce_internal boolean NOT NULL DEFAULT false,
   bounce_client   boolean NOT NULL DEFAULT false,
   rev_internal    int NOT NULL DEFAULT 0,
   rev_client      int NOT NULL DEFAULT 0,
-  notes           text,
+  delivered_at    timestamptz,          -- first time the task reached a "delivered" stage
+  forwarded_at    timestamptz,          -- when it was forwarded to campaign_id
+  forwarded_by    uuid REFERENCES employees(id) ON DELETE SET NULL,
+  created_by      uuid REFERENCES employees(id) ON DELETE SET NULL,
+  last_actor_id   uuid,                 -- set by the app on every change (used for notifications)
   custom          jsonb NOT NULL DEFAULT '{}',
   created_at      timestamptz NOT NULL DEFAULT now(),
   updated_at      timestamptz NOT NULL DEFAULT now()
@@ -129,6 +130,20 @@ CREATE TABLE revision_log (
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 
+-- Inbox. Rows are created by database triggers (mentions, assignments, bounces,
+-- forwards); the app only reads them and marks them read.
+CREATE TABLE notifications (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  recipient_id uuid NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  actor_id     uuid REFERENCES employees(id) ON DELETE SET NULL,
+  type         text NOT NULL,            -- mention | assigned | comment | bounce | forwarded
+  task_id      uuid REFERENCES tasks(id) ON DELETE CASCADE,
+  body         text,                     -- comment excerpt / bounce note / campaign name
+  meta         jsonb NOT NULL DEFAULT '{}',
+  read_at      timestamptz,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+
 -- ── Customization tables (readable by everyone, writable by the developer) ──
 CREATE TABLE config_options (            -- every dropdown list: stages, priorities, …
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -137,14 +152,14 @@ CREATE TABLE config_options (            -- every dropdown list: stages, priorit
   color      text NOT NULL DEFAULT '#6B7280',
   sort_order int  NOT NULL DEFAULT 0,
   archived   boolean NOT NULL DEFAULT false,   -- hidden from pickers, kept on old records
-  meta       jsonb NOT NULL DEFAULT '{}',      -- {complete: bool, dim: bool}
+  meta       jsonb NOT NULL DEFAULT '{}',      -- flags: complete, dim, delivered, video, post, reports
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (kind, value)
 );
 
 CREATE TABLE saved_views (               -- Notion-style view tabs per page
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  page       text NOT NULL,              -- tasks | briefs | clients | campaigns
+  page       text NOT NULL,              -- tasks | clients | campaigns
   name       text NOT NULL,
   config     jsonb NOT NULL DEFAULT '{}',-- {layout, filter, sort, groupBy, columns, cardProps, hiddenGroups}
   sort_order int  NOT NULL DEFAULT 0,
@@ -153,7 +168,7 @@ CREATE TABLE saved_views (               -- Notion-style view tabs per page
 
 CREATE TABLE custom_properties (         -- extra fields ("add a property")
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  entity     text NOT NULL,              -- tasks | briefs | clients | campaigns
+  entity     text NOT NULL,              -- tasks | clients | campaigns
   key        text NOT NULL,
   label      text NOT NULL,
   type       text NOT NULL,              -- text|number|select|multi_select|date|checkbox|person
@@ -178,10 +193,12 @@ CREATE TABLE app_admins (                -- emails that get the full customizati
 -- ── Indexes ─────────────────────────────────────────────────────────────────
 CREATE INDEX idx_tasks_stage        ON tasks (stage);
 CREATE INDEX idx_tasks_client       ON tasks (client_id);
-CREATE INDEX idx_tasks_brief        ON tasks (brief_id);
+CREATE INDEX idx_tasks_delivered    ON tasks (delivered_at);
 CREATE INDEX idx_tasks_campaign     ON tasks (campaign_id);
 CREATE INDEX idx_tasks_assigned     ON tasks USING GIN (assigned_to);
-CREATE INDEX idx_briefs_client      ON briefs (client_id);
+CREATE INDEX idx_revision_task      ON revision_log (task_id);
+CREATE INDEX idx_revision_created   ON revision_log (created_at);
+CREATE INDEX idx_notif_recipient    ON notifications (recipient_id, created_at DESC);
 CREATE INDEX idx_campaigns_client   ON ad_campaigns (client_id);
 CREATE INDEX idx_comments_task      ON task_comments (task_id);
 CREATE INDEX idx_options_kind       ON config_options (kind, sort_order);
@@ -193,7 +210,6 @@ BEGIN NEW.updated_at := now(); RETURN NEW; END $$;
 
 CREATE TRIGGER trg_touch BEFORE UPDATE ON clients          FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 CREATE TRIGGER trg_touch BEFORE UPDATE ON ad_campaigns     FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
-CREATE TRIGGER trg_touch BEFORE UPDATE ON briefs           FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 CREATE TRIGGER trg_touch BEFORE UPDATE ON tasks            FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 CREATE TRIGGER trg_touch BEFORE UPDATE ON workspace_settings FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 
@@ -217,8 +233,7 @@ LANGUAGE sql IMMUTABLE AS $$
     ('department',      'tasks',         'department', false),
     ('department',      'employees',     'department', false),
     ('task_type',       'tasks',         'task_type',  false),
-    ('brief_type',      'briefs',        'brief_type', false),
-    ('brief_status',    'briefs',        'status',     false),
+    ('role',            'employees',     'role',       false),
     ('client_tier',     'clients',       'tier',       false),
     ('client_status',   'clients',       'status',     false),
     ('industry',        'clients',       'industry',   false),
@@ -264,7 +279,7 @@ BEGIN
     END IF;
   END LOOP;
   IF p_kind = 'stage' THEN
-    UPDATE workspace_settings SET value = to_jsonb(p_new) WHERE key = 'bounce_stage' AND value = to_jsonb(p_old);
+    UPDATE workspace_settings SET value = to_jsonb(p_new) WHERE key IN ('bounce_stage', 'forward_stage') AND value = to_jsonb(p_old);
   END IF;
 END $$;
 
@@ -295,37 +310,186 @@ BEGIN
   END LOOP;
   DELETE FROM config_options WHERE kind = p_kind AND value = p_value;
   IF p_kind = 'stage' THEN
-    DELETE FROM workspace_settings WHERE key = 'bounce_stage' AND value = to_jsonb(p_value);
+    DELETE FROM workspace_settings WHERE key IN ('bounce_stage', 'forward_stage') AND value = to_jsonb(p_value);
   END IF;
 END $$;
+
+-- ── Who is asking? (used by the security policies and the triggers) ─────────
+CREATE FUNCTION is_signed_in() RETURNS boolean
+LANGUAGE sql STABLE AS $$ SELECT coalesce(auth.jwt() ->> 'email', '') <> '' $$;
+
+-- Open test mode (default): the setting `require_login` is false, so data is open to
+-- everybody who has the anon key. Switch it on in Customize → Workspace once the
+-- team has accounts: from then on only signed-in team members get any data.
+CREATE FUNCTION is_open() RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT NOT coalesce((SELECT value = 'true'::jsonb FROM public.workspace_settings WHERE key = 'require_login'), false);
+$$;
+
+CREATE FUNCTION my_employee_id() RETURNS uuid
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT id FROM public.employees
+  WHERE active AND lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')) LIMIT 1;
+$$;
+
+-- A team member = an active employee with this email, or a developer. Merely having
+-- a Supabase account (anyone can sign up with the public key) is NOT enough.
+CREATE FUNCTION is_member() RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT my_employee_id() IS NOT NULL OR is_developer();
+$$;
+
+-- ── @username handles ───────────────────────────────────────────────────────
+CREATE FUNCTION trg_employee_username() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE base text; cand text; n int := 1;
+BEGIN
+  IF NEW.username IS NULL OR NEW.username = '' THEN
+    base := regexp_replace(lower(split_part(NEW.full_name, ' ', 1)), '[^a-z0-9_]', '', 'g');
+    IF base = '' THEN base := 'user'; END IF;
+    cand := base;
+    WHILE EXISTS (SELECT 1 FROM employees WHERE lower(username) = cand AND id <> NEW.id) LOOP
+      n := n + 1; cand := base || n;
+    END LOOP;
+    NEW.username := cand;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trg_username BEFORE INSERT OR UPDATE OF username ON employees
+  FOR EACH ROW EXECUTE FUNCTION trg_employee_username();
+
+-- ── Task rules: delivery stamp, forwarding stamp, campaign ↔ client check ───
+CREATE FUNCTION trg_tasks_before() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE flagged boolean; camp_client uuid;
+BEGIN
+  -- First time the task reaches a stage flagged "Counts as delivered" → stamp it.
+  -- (Never overwritten, so renaming a stage or bouncing a task later keeps history.)
+  IF TG_OP = 'INSERT' OR NEW.stage IS DISTINCT FROM OLD.stage THEN
+    SELECT coalesce((meta ->> 'delivered')::boolean, false) INTO flagged
+      FROM config_options WHERE kind = 'stage' AND value = NEW.stage;
+    IF coalesce(flagged, false) THEN NEW.delivered_at := coalesce(NEW.delivered_at, now()); END IF;
+  END IF;
+
+  IF NEW.campaign_id IS NOT NULL THEN
+    SELECT client_id INTO camp_client FROM ad_campaigns WHERE id = NEW.campaign_id;
+    IF camp_client IS DISTINCT FROM NEW.client_id THEN
+      RAISE EXCEPTION 'That ad campaign belongs to a different client than the task';
+    END IF;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.campaign_id IS NOT NULL THEN
+      NEW.forwarded_at := coalesce(NEW.forwarded_at, now());
+      NEW.forwarded_by := coalesce(NEW.forwarded_by, NEW.last_actor_id);
+    END IF;
+  ELSIF NEW.campaign_id IS DISTINCT FROM OLD.campaign_id THEN
+    IF NEW.campaign_id IS NULL THEN NEW.forwarded_at := NULL; NEW.forwarded_by := NULL;
+    ELSE NEW.forwarded_at := now(); NEW.forwarded_by := NEW.last_actor_id; END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trg_tasks_before BEFORE INSERT OR UPDATE ON tasks FOR EACH ROW EXECUTE FUNCTION trg_tasks_before();
+
+-- ── Notifications ───────────────────────────────────────────────────────────
+-- One row per recipient. Never notifies the person who did the thing, nor inactive
+-- people. The seed script sets app.seeding = 'on' to load history silently.
+CREATE FUNCTION notify_employees(p_recipients uuid[], p_actor uuid, p_type text, p_task uuid,
+                                 p_body text DEFAULT NULL, p_meta jsonb DEFAULT '{}')
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF coalesce(current_setting('app.seeding', true), '') = 'on' THEN RETURN; END IF;
+  INSERT INTO notifications (recipient_id, actor_id, type, task_id, body, meta)
+  SELECT DISTINCT r, p_actor, p_type, p_task, left(p_body, 400), p_meta
+  FROM unnest(coalesce(p_recipients, '{}')) AS r
+  WHERE r IS NOT NULL AND r IS DISTINCT FROM p_actor
+    AND EXISTS (SELECT 1 FROM employees e WHERE e.id = r AND e.active);
+END $$;
+
+CREATE FUNCTION trg_tasks_after() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE added uuid[]; camp record; actor uuid;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    actor := coalesce(NEW.created_by, NEW.last_actor_id);
+    PERFORM notify_employees(NEW.assigned_to, actor, 'assigned', NEW.id, NEW.title);
+  ELSE
+    actor := NEW.last_actor_id;
+    IF NEW.assigned_to IS DISTINCT FROM OLD.assigned_to THEN
+      SELECT coalesce(array_agg(x), '{}') INTO added FROM unnest(NEW.assigned_to) AS x WHERE NOT (x = ANY (OLD.assigned_to));
+      PERFORM notify_employees(added, actor, 'assigned', NEW.id, NEW.title);
+    END IF;
+  END IF;
+  -- Forwarded to an ad campaign → tell that campaign's advertisers and account managers.
+  IF NEW.campaign_id IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.campaign_id IS DISTINCT FROM OLD.campaign_id) THEN
+    SELECT * INTO camp FROM ad_campaigns WHERE id = NEW.campaign_id;
+    PERFORM notify_employees(camp.advertiser_ids || camp.am_owner_ids, actor, 'forwarded', NEW.id, camp.name,
+                             jsonb_build_object('campaign_id', camp.id, 'campaign_name', camp.name));
+  END IF;
+  RETURN NULL;
+END $$;
+CREATE TRIGGER trg_tasks_after AFTER INSERT OR UPDATE ON tasks FOR EACH ROW EXECUTE FUNCTION trg_tasks_after();
+
+CREATE FUNCTION trg_comments_after() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE mentioned uuid[]; assignees uuid[];
+BEGIN
+  SELECT coalesce(array_agg(DISTINCT e.id), '{}') INTO mentioned FROM employees e
+  WHERE e.username IS NOT NULL AND lower(e.username) IN (
+    SELECT lower(m[1]) FROM regexp_matches(NEW.body, '@([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)', 'g') AS m);
+  PERFORM notify_employees(mentioned, NEW.author_id, 'mention', NEW.task_id, NEW.body, jsonb_build_object('comment_id', NEW.id));
+  -- Everyone else on the task just hears that there is a new comment.
+  SELECT coalesce(array_agg(x), '{}') INTO assignees FROM (
+    SELECT unnest(assigned_to) AS x FROM tasks WHERE id = NEW.task_id) a WHERE NOT (x = ANY (mentioned));
+  PERFORM notify_employees(assignees, NEW.author_id, 'comment', NEW.task_id, NEW.body, jsonb_build_object('comment_id', NEW.id));
+  RETURN NULL;
+END $$;
+CREATE TRIGGER trg_comments_after AFTER INSERT ON task_comments FOR EACH ROW EXECUTE FUNCTION trg_comments_after();
+
+CREATE FUNCTION trg_revision_after() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  PERFORM notify_employees((SELECT assigned_to FROM tasks WHERE id = NEW.task_id), NEW.logged_by, 'bounce', NEW.task_id,
+                           NEW.note, jsonb_build_object('bounce_type', NEW.bounce_type));
+  RETURN NULL;
+END $$;
+CREATE TRIGGER trg_revision_after AFTER INSERT ON revision_log FOR EACH ROW EXECUTE FUNCTION trg_revision_after();
 
 -- ── Row Level Security ──────────────────────────────────────────────────────
 ALTER TABLE employees          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE clients            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ad_campaigns       ENABLE ROW LEVEL SECURITY;
-ALTER TABLE briefs             ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tasks              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE task_comments      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE task_attachments   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE revision_log       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notifications      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE config_options     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE saved_views        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE custom_properties  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workspace_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app_admins         ENABLE ROW LEVEL SECURITY;
 
--- TEMPORARY (until real accounts exist): anyone with the anon key can read AND
--- write work data. Phase 2: replace these with per-user policies.
-CREATE POLICY open_dev_access ON employees        FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
-CREATE POLICY open_dev_access ON clients          FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
-CREATE POLICY open_dev_access ON ad_campaigns     FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
-CREATE POLICY open_dev_access ON briefs           FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
-CREATE POLICY open_dev_access ON tasks            FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
-CREATE POLICY open_dev_access ON task_comments    FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
-CREATE POLICY open_dev_access ON task_attachments FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
-CREATE POLICY open_dev_access ON revision_log     FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+-- Work data: open to everybody while `require_login` is false (test mode); once it is
+-- true, only signed-in team members (an active employee email, or a developer).
+-- Everyone on the team can see and work on everything; roles only decide which
+-- pages (e.g. Reports) the app shows. Tighten per role later if you need to.
+CREATE POLICY team_access ON clients          FOR ALL TO anon, authenticated USING (is_open() OR is_member()) WITH CHECK (is_open() OR is_member());
+CREATE POLICY team_access ON ad_campaigns     FOR ALL TO anon, authenticated USING (is_open() OR is_member()) WITH CHECK (is_open() OR is_member());
+CREATE POLICY team_access ON tasks            FOR ALL TO anon, authenticated USING (is_open() OR is_member()) WITH CHECK (is_open() OR is_member());
+CREATE POLICY team_access ON task_comments    FOR ALL TO anon, authenticated USING (is_open() OR is_member()) WITH CHECK (is_open() OR is_member());
+CREATE POLICY team_access ON task_attachments FOR ALL TO anon, authenticated USING (is_open() OR is_member()) WITH CHECK (is_open() OR is_member());
+CREATE POLICY team_access ON revision_log     FOR ALL TO anon, authenticated USING (is_open() OR is_member()) WITH CHECK (is_open() OR is_member());
 
--- Customization: everyone reads, only the developer writes.
+-- Employees: team members read; only the developer edits the team once login is required.
+CREATE POLICY read_team  ON employees FOR SELECT TO anon, authenticated USING (is_open() OR is_member());
+CREATE POLICY edit_team  ON employees FOR ALL    TO anon, authenticated USING (is_open() OR is_developer()) WITH CHECK (is_open() OR is_developer());
+
+-- Inbox: you see (and mark read) only your own notifications. Rows are created by triggers.
+CREATE POLICY own_inbox   ON notifications FOR SELECT TO anon, authenticated USING (is_open() OR recipient_id = my_employee_id());
+CREATE POLICY own_inbox_u ON notifications FOR UPDATE TO anon, authenticated USING (is_open() OR recipient_id = my_employee_id()) WITH CHECK (is_open() OR recipient_id = my_employee_id());
+CREATE POLICY own_inbox_d ON notifications FOR DELETE TO anon, authenticated USING (is_open() OR recipient_id = my_employee_id());
+
+-- Customization: everyone reads (the login screen needs the branding), only the developer writes.
 CREATE POLICY read_all  ON config_options     FOR SELECT TO anon, authenticated USING (true);
 CREATE POLICY dev_write ON config_options     FOR ALL    TO authenticated USING (is_developer()) WITH CHECK (is_developer());
 CREATE POLICY read_all  ON saved_views        FOR SELECT TO anon, authenticated USING (true);
@@ -350,8 +514,10 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authen
 -- Only signed-in developers may call the option-changing functions.
 REVOKE EXECUTE ON FUNCTION rename_option(text, text, text) FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION delete_option(text, text, text) FROM PUBLIC, anon;
+-- Internal: only triggers (running as the table owner) create notifications.
+REVOKE EXECUTE ON FUNCTION notify_employees(uuid[], uuid, text, uuid, text, jsonb) FROM PUBLIC, anon, authenticated;
 
 -- ── Realtime ────────────────────────────────────────────────────────────────
 ALTER PUBLICATION supabase_realtime ADD TABLE
-  employees, clients, ad_campaigns, briefs, tasks, task_comments,
+  employees, clients, ad_campaigns, tasks, task_comments, revision_log, notifications,
   config_options, saved_views, custom_properties, workspace_settings;

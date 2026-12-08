@@ -16,10 +16,14 @@ export const BRAND = {
 
   reportDueDays: 30,             // ad campaign "Report due" after this many days without a report
   bounceStage: 'Bounced',        // stage a task moves to when an AM bounces it
+  forwardStage: 'Delivered',     // stage a task moves to when it is forwarded to an ad campaign ('' = don't move)
+  requireLogin: false,           // false = open test mode, true = only signed-in team members get in
   developerEmails: ['ekagamsakhurdia0325@gmail.com'],
 
-  // value = what is stored on records. `meta.complete` = counts as finished,
-  // `meta.dim` = visually muted column/card.
+  // value = what is stored on records. Flags in `meta`:
+  //   stage:     complete (finished) · dim (muted) · delivered (counts in delivery reports)
+  //   task_type: video / post (which headline number it counts towards in Reports)
+  //   role:      reports (may open the Reports page)
   options: {
     stage: [
       { value: 'Not started',     color: '#6B7280' },
@@ -30,8 +34,8 @@ export const BRAND = {
       { value: 'Internal Review', color: '#F59E0B' },
       { value: 'Sent to client',  color: '#06B6D4' },
       { value: 'Approved',        color: '#10B981', meta: { complete: true } },
-      { value: 'Delivered',       color: '#22C55E', meta: { complete: true } },
-      { value: 'Archive',         color: '#4ADE80', meta: { complete: true } },
+      { value: 'Delivered',       color: '#22C55E', meta: { complete: true, delivered: true } },
+      { value: 'Archive',         color: '#4ADE80', meta: { complete: true, delivered: true } },
       { value: 'Shoot Readiness', color: '#94A3B8', meta: { dim: true } },
       { value: 'Filming',         color: '#94A3B8', meta: { dim: true } },
     ],
@@ -48,28 +52,24 @@ export const BRAND = {
       { value: 'Copy',       color: '#F472B6' },
     ],
     task_type: [
-      { value: 'Video',       color: '#3B82F6' },
-      { value: 'Post/Design', color: '#8B5CF6' },
-      { value: 'Story',       color: '#EC4899' },
-      { value: 'Reel',        color: '#F97316' },
-      { value: 'Animation',   color: '#6366F1' },
+      { value: 'Video',       color: '#3B82F6', meta: { video: true } },
+      { value: 'Post/Design', color: '#8B5CF6', meta: { post: true } },
+      { value: 'Story',       color: '#EC4899', meta: { post: true } },
+      { value: 'Reel',        color: '#F97316', meta: { video: true } },
+      { value: 'Animation',   color: '#6366F1', meta: { video: true } },
       { value: 'Copy',        color: '#F472B6' },
       { value: 'Photo',       color: '#06B6D4' },
       { value: 'OOH',         color: '#EAB308' },
       { value: 'Print',       color: '#94A3B8' },
     ],
-    brief_type: [
-      { value: 'Video',       color: '#3B82F6' },
-      { value: 'Post/Design', color: '#8B5CF6' },
-      { value: 'Story',       color: '#EC4899' },
-      { value: 'Campaign',    color: '#F59E0B' },
-    ],
-    brief_status: [
-      { value: 'Copy',       color: '#F472B6' },
-      { value: 'Design',     color: '#A78BFA' },
-      { value: 'Production', color: '#34D399' },
-      { value: 'Done',       color: '#22C55E', meta: { complete: true } },
-      { value: 'Archived',   color: '#6B7280', meta: { complete: true } },
+    role: [
+      { value: 'Delivery Manager', color: '#10B981', meta: { reports: true } },
+      { value: 'Account Manager',  color: '#3B82F6' },
+      { value: 'Designer',         color: '#A78BFA' },
+      { value: 'Motion Designer',  color: '#6366F1' },
+      { value: 'Production',       color: '#34D399' },
+      { value: 'Copywriter',       color: '#F472B6' },
+      { value: 'Advertiser',       color: '#F59E0B' },
     ],
     client_status: [
       { value: 'Active',   color: '#10B981' },

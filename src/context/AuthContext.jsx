@@ -1,19 +1,28 @@
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 
-// No login wall: everybody can use the app anonymously for now. Signing in with an
-// email listed in `app_admins` unlocks the developer kit (Customize + saving views).
+// Two modes, switched in Customize → Workspace ("Require sign-in"):
+//  • open test mode: nobody has to sign in; "Viewing as" picks who you are.
+//  • accounts mode: every team member signs in with email + password. Their email is
+//    matched to an employee, which decides their inbox, "My tasks" and role.
+// Emails listed in `app_admins` are developers and also get the Customize screen.
 const AuthCtx = createContext(null)
 export const useAuth = () => useContext(AuthCtx)
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
+  const [ready, setReady] = useState(false)           // first getSession() finished
   const [isDeveloper, setIsDeveloper] = useState(false)
-  const [checking, setChecking] = useState(true)
+  const [checking, setChecking] = useState(false)
+  const [recovery, setRecovery] = useState(false)     // opened from a "reset password" email
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true) })
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s)
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true)
+      if (event === 'SIGNED_OUT') setRecovery(false)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
@@ -36,8 +45,17 @@ export function AuthProvider({ children }) {
     return { error }
   }, [])
   const signOut = useCallback(() => supabase.auth.signOut(), [])
+  const resetPassword = useCallback(async (mail) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(mail.trim(), { redirectTo: window.location.origin })
+    return { error }
+  }, [])
+  const setPassword = useCallback(async (password) => {
+    const { error } = await supabase.auth.updateUser({ password })
+    if (!error) setRecovery(false)
+    return { error }
+  }, [])
 
-  const value = useMemo(() => ({ session, email, isDeveloper, checking, signIn, signOut }),
-    [session, email, isDeveloper, checking, signIn, signOut])
+  const value = useMemo(() => ({ session, ready, email, isDeveloper, checking, recovery, signIn, signOut, resetPassword, setPassword }),
+    [session, ready, email, isDeveloper, checking, recovery, signIn, signOut, resetPassword, setPassword])
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }

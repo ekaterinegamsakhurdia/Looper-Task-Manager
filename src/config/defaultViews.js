@@ -11,7 +11,7 @@ export const DEFAULT_VIEWS = {
     { name: 'My Tasks', config: {
         layout: 'table', filter: AND(rule('assigned_to', 'contains', '__me__')),
         sort: [{ prop: 'deadline', dir: 'asc' }],
-        columns: ['title', 'stage', 'priority', 'client_id', 'brief_id', 'deadline'] } },
+        columns: ['title', 'stage', 'priority', 'client_id', 'campaign_id', 'deadline'] } },
     { name: 'All Tasks', config: {
         layout: 'table', filter: AND(), sort: [{ prop: 'priority', dir: 'asc' }] } },
     { name: 'Overdue', config: {
@@ -22,12 +22,10 @@ export const DEFAULT_VIEWS = {
     { name: 'By Department', config: {
         layout: 'board', groupBy: 'department', filter: AND(), sort: [],
         cardProps: ['stage', 'priority', 'client_id', 'deadline'] } },
-  ],
-  briefs: [
-    { name: 'All Briefs', config: { layout: 'table', filter: AND(), sort: [{ prop: 'created_at', dir: 'desc' }] } },
-    { name: 'Board', config: { layout: 'board', groupBy: 'status', filter: AND(), sort: [],
-        cardProps: ['client_id', 'brief_type', 'am_owner_id', 'count_check'] } },
-    { name: 'With Copywriter', config: { layout: 'table', filter: AND(rule('status', 'is', 'Copy')), sort: [] } },
+    { name: 'Forwarded to campaigns', config: {
+        layout: 'table', filter: AND(rule('campaign_id', 'not_empty')),
+        sort: [{ prop: 'forwarded_at', dir: 'desc' }],
+        columns: ['title', 'client_id', 'campaign_id', 'task_type', 'stage', 'forwarded_at', 'delivered_at'] } },
   ],
   clients: [
     { name: 'All Clients', config: { layout: 'table', filter: AND(), sort: [{ prop: 'name', dir: 'asc' }] } },

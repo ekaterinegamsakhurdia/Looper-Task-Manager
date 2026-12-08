@@ -1,12 +1,11 @@
 // Registry of every editable option list. `flags` are per-option switches the
 // developer can toggle in Customize → Options.
 export const OPTION_KINDS = [
-  { kind: 'stage',           label: 'Task stages',          hint: 'Columns of the task board. Order here = order on the board.', flags: ['complete', 'dim'] },
+  { kind: 'stage',           label: 'Task stages',          hint: 'Columns of the task board. Order here = order on the board. “Counts as delivered” stamps the delivery date used by Reports.', flags: ['complete', 'delivered', 'dim'] },
   { kind: 'priority',        label: 'Priorities',           hint: 'Task priority levels.' },
   { kind: 'department',      label: 'Departments',          hint: 'Used on tasks and employees.' },
-  { kind: 'task_type',       label: 'Task types',           hint: 'Video, Reel, Post/Design…' },
-  { kind: 'brief_status',    label: 'Brief statuses',       hint: 'Where a brief currently sits.', flags: ['complete'] },
-  { kind: 'brief_type',      label: 'Brief types',          hint: '' },
+  { kind: 'task_type',       label: 'Task types',           hint: 'Video, Reel, Post/Design… The video / post flags decide which headline number a type counts towards in Reports.', flags: ['video', 'post'] },
+  { kind: 'role',            label: 'Team roles',           hint: 'Roles for team members. “Can open Reports” gives that role the Reports page.', flags: ['reports'] },
   { kind: 'client_status',   label: 'Client statuses',      hint: '' },
   { kind: 'client_tier',     label: 'Client tiers',         hint: '' },
   { kind: 'industry',        label: 'Industries',           hint: '' },
@@ -16,7 +15,11 @@ export const OPTION_KINDS = [
 
 export const FLAG_LABELS = {
   complete: 'Counts as finished',
+  delivered: 'Counts as delivered',
   dim: 'Dimmed',
+  video: 'Counts as video',
+  post: 'Counts as post',
+  reports: 'Can open Reports',
 }
 
 export const CUSTOM_PROPERTY_TYPES = [

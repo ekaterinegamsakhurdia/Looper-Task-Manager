@@ -22,6 +22,8 @@ out.push(`INSERT INTO workspace_settings (key, value) VALUES
   ('accent', ${j(BRAND.accent)}),
   ('report_due_days', ${j(BRAND.reportDueDays)}),
   ('bounce_stage', ${j(BRAND.bounceStage)}),
+  ('forward_stage', ${j(BRAND.forwardStage)}),
+  ('require_login', ${j(BRAND.requireLogin)}),
   ('property_labels', '{}'::jsonb);`)
 
 out.push('INSERT INTO app_admins (email) VALUES\n' + BRAND.developerEmails.map((e) => `  (${q(e.toLowerCase())})`).join(',\n') + ';')

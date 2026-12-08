@@ -5,11 +5,10 @@
 // type: text | number | date | checkbox | select | person | relation (single value)
 //       multi_select | people | relations (array of values)
 // kind:   name of a config_options list (colors/order editable by the developer)
-// source: employees | clients | briefs | campaigns | tasks (values are record ids)
+// source: employees | clients | campaigns | tasks (values are record ids)
 
 export const ENTITIES = {
   tasks:     { label: 'Tasks',   singular: 'task',     table: 'tasks',        title: 'title' },
-  briefs:    { label: 'Briefs',  singular: 'brief',    table: 'briefs',       title: 'title' },
   clients:   { label: 'Clients', singular: 'client',   table: 'clients',      title: 'name'  },
   campaigns: { label: 'Ad Ops',  singular: 'campaign', table: 'ad_campaigns', title: 'name'  },
 }
@@ -32,32 +31,20 @@ const BUILTIN = {
     P('department', 'Department', 'select', { kind: 'department', dv: true }),
     P('task_type', 'Type', 'select', { kind: 'task_type' }),
     P('assigned_to', 'Assignee', 'people', { source: 'employees', dv: true }),
-    P('client_id', 'Client', 'relation', { source: 'clients', dv: true }),
-    P('brief_id', 'Brief', 'relation', { source: 'briefs', dv: true, width: 220 }),
-    P('campaign_id', 'Ad Campaign', 'relation', { source: 'campaigns' }),
-    P('am_id', 'AM (from brief)', 'person', { source: 'employees', readonly: true }),
+    P('client_id', 'Client', 'relation', { source: 'clients', dv: true, clears: ['campaign_id'] }),
+    // Set by "Forward to ad campaign" (task drawer or the campaign), not by hand.
+    P('campaign_id', 'Ad Campaign', 'relation', { source: 'campaigns', dv: true, width: 220, readonly: true }),
+    P('am_id', 'Account Manager', 'person', { source: 'employees', readonly: true }),
     P('deadline', 'Deadline', 'date', { dv: true }),
+    P('description', 'Brief', 'text', { multiline: true }),
+    P('notes', 'Notes', 'text', { multiline: true }),
+    P('forwarded_at', 'Forwarded on', 'date', { readonly: true }),
+    P('delivered_at', 'Delivered on', 'date'),
     P('bounce_internal', 'Internal bounce', 'checkbox'),
     P('bounce_client', 'Client bounce', 'checkbox'),
     P('rev_internal', 'Internal revisions', 'number'),
     P('rev_client', 'Client revisions', 'number'),
-    P('notes', 'Notes', 'text', { multiline: true }),
-    P('created_at', 'Created', 'date', { readonly: true }),
-  ],
-  briefs: [
-    P('title', 'Brief', 'text', { title: true, dv: true, width: 300 }),
-    P('client_id', 'Client', 'relation', { source: 'clients', dv: true }),
-    P('campaign_id', 'Ad Campaign', 'relation', { source: 'campaigns', dv: true, width: 220 }),
-    P('status', 'Brief status', 'select', { kind: 'brief_status', dv: true }),
-    P('brief_type', 'Type', 'select', { kind: 'brief_type', dv: true }),
-    P('am_owner_id', 'AM Owner', 'person', { source: 'employees', dv: true }),
-    P('copywriter_id', 'Copywriter', 'person', { source: 'employees' }),
-    P('committed_task_count', 'Committed tasks', 'number', { dv: true }),
-    P('actual_task_count', 'Actual tasks', 'number', { readonly: true, dv: true }),
-    P('count_check', 'Count check', 'select', { readonly: true, dv: true, options: [
-      { value: '✓ Match', color: '#10B981' }, { value: 'Missing tasks', color: '#F59E0B' }, { value: 'Extra tasks', color: '#EF4444' }] }),
-    P('tasks', 'Tasks', 'relations', { source: 'tasks', readonly: true }),
-    P('content', 'Brief content', 'text', { multiline: true }),
+    P('created_by', 'Created by', 'person', { source: 'employees', readonly: true }),
     P('created_at', 'Created', 'date', { readonly: true }),
   ],
   clients: [
@@ -67,8 +54,9 @@ const BUILTIN = {
     P('industry', 'Industry', 'select', { kind: 'industry', dv: true }),
     P('tier', 'Client Tier', 'select', { kind: 'client_tier', dv: true }),
     P('platforms', 'Platforms', 'multi_select', { kind: 'platform', dv: true, width: 220 }),
-    P('briefs', 'Briefs', 'relations', { source: 'briefs', readonly: true, dv: true, width: 240 }),
+    P('open_tasks', 'Open tasks', 'number', { readonly: true, dv: true }),
     P('campaigns', 'Ad Campaigns', 'relations', { source: 'campaigns', readonly: true, dv: true, width: 240 }),
+    P('tasks', 'Tasks', 'relations', { source: 'tasks', readonly: true, width: 240 }),
     P('notes', 'Notes', 'text', { multiline: true }),
     P('created_at', 'Created', 'date', { readonly: true }),
   ],
@@ -84,7 +72,6 @@ const BUILTIN = {
     P('end_date', 'End Date', 'date', { dv: true }),
     P('last_reported', 'Last Reported', 'date', { dv: true }),
     P('am_owner_ids', 'AM Owner', 'people', { source: 'employees', dv: true }),
-    P('briefs', 'Briefs', 'relations', { source: 'briefs', readonly: true }),
     P('notes', 'Notes', 'text', { multiline: true }),
     P('created_at', 'Created', 'date', { readonly: true }),
   ],
@@ -126,8 +113,10 @@ export function getValue(row, prop) {
   return row[prop.key]
 }
 
-/** Patch to write when `prop` of a record changes. */
+/** Patch to write when `prop` of a record changes (also clears dependent fields, e.g. the campaign when the client changes). */
 export function setPatch(row, prop, value) {
   if (prop.custom) return { custom: { ...(row.custom || {}), [prop.key]: value } }
-  return { [prop.key]: value }
+  const patch = { [prop.key]: value }
+  for (const k of prop.clears || []) patch[k] = null
+  return patch
 }

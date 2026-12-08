@@ -24,20 +24,24 @@ function normalize(cfg, props) {
   }
 }
 
-/** One Notion-style database page (Tasks / Briefs / Clients / Ad Ops) driven by saved views. */
-export default function DatabasePage({ entity }) {
+/** One Notion-style database page (Tasks / Clients / Ad Ops) driven by saved views.
+ *  `scope` ({ prop, value }) pins the page to a slice of the data — the per-department boards
+ *  are the Tasks page scoped to one department, opening on a board view. */
+export default function DatabasePage({ entity, scope = null }) {
   const { props: allProps, rows: allRows, views: allViews, optionsFor, labelFor, meId, today, isDeveloper,
     updateRow, insertRow, deleteRow, getOptions, notify, db } = useData()
   const def = ENTITIES[entity]
   const props = allProps[entity]
-  const rowsRaw = allRows[entity]
+  const allEntityRows = allRows[entity]
+  const rowsRaw = useMemo(() => (scope ? allEntityRows.filter((r) => r[scope.prop] === scope.value) : allEntityRows), [allEntityRows, scope])
   const propMap = useMemo(() => Object.fromEntries(props.map((p) => [p.key, p])), [props])
   const titleProp = props.find((p) => p.title)
   const views = useMemo(() => allViews.filter((v) => v.page === entity).sort((a, b) => a.sort_order - b.sort_order), [allViews, entity])
 
-  const lsKey = `${BRAND.slug}:view:${entity}`
+  const lsKey = `${BRAND.slug}:view:${entity}${scope ? `:${scope.prop}=${scope.value}` : ''}`
   const [activeId, setActiveId] = useState(() => { try { return localStorage.getItem(lsKey) } catch { return null } })
-  const active = views.find((v) => v.id === activeId) || views[0] || null
+  const firstBoard = views.find((v) => v.config?.layout === 'board' && v.config?.groupBy === 'stage') || views.find((v) => v.config?.layout === 'board')
+  const active = views.find((v) => v.id === activeId) || (scope && firstBoard) || views[0] || null
   const saved = useMemo(() => normalize(active?.config, props), [active, props])
   const savedJson = JSON.stringify(saved)
   const [draft, setDraft] = useState(saved)
@@ -73,6 +77,7 @@ export default function DatabasePage({ entity }) {
 
   // ── Record edits ──────────────────────────────────────────────────────────
   const onCellChange = (row, prop, value) => updateRow(def.table, row.id, setPatch(row, prop, value))
+  const presetBase = scope ? { [scope.prop]: scope.value } : {}
   const onMove = (id, key) => {
     if (groupProp.readonly) return notify(`“${groupProp.label}” is calculated automatically — it can't be changed by dragging.`, 'error')
     const row = rowsRaw.find((r) => r.id === id)
@@ -130,8 +135,8 @@ export default function DatabasePage({ entity }) {
     <div className="db-page">
       <div className="page-header">
         <div>
-          <div className="page-title">{def.label}</div>
-          <div className="page-subtitle">{rowsRaw.length} {def.singular}{rowsRaw.length === 1 ? '' : 's'}
+          <div className="page-title">{scope ? `${scope.value} board` : def.label}</div>
+          <div className="page-subtitle">{rowsRaw.length} {def.singular}{rowsRaw.length === 1 ? '' : 's'}{scope && ` · every ${def.singular} of the ${scope.value} department`}
             {entity === 'campaigns' && ' · one row per running ad campaign — update Last Reported every time a report is sent'}</div>
         </div>
       </div>
@@ -139,7 +144,7 @@ export default function DatabasePage({ entity }) {
       <ViewBar entity={entity} views={views} activeId={active?.id} onSelect={selectView} config={draft} setConfig={setConfig}
         dirty={dirty && !!active} props={props} groups={groups} search={search} setSearch={setSearch}
         isDeveloper={isDeveloper} onSave={onSave} onReset={() => setDraft(saved)} onCreateView={onCreateView}
-        viewActions={viewActions} onNew={() => setCreating({ preset: {} })} newLabel={`New ${def.singular}`} />
+        viewActions={viewActions} onNew={() => setCreating({ preset: presetBase })} newLabel={`New ${def.singular}`} />
 
       {needsMe && (
         <div className="notice">This view filters by “Me”. Pick who you are under <strong>Viewing as</strong> (bottom of the sidebar) to see your items.</div>)}
@@ -148,7 +153,7 @@ export default function DatabasePage({ entity }) {
         <KanbanBoard groups={visibleGroups} titleProp={titleProp} cardProps={cardProps} onOpen={(r) => setOpenId(r.id)}
           onMove={onMove} canReorder={canReorder} onReorder={reorderColumns}
           onHide={(k) => setConfig({ hiddenGroups: [...draft.hiddenGroups, String(k)] })}
-          onNewIn={(key) => setCreating({ preset: groupProp && !groupProp.readonly && key !== null ? { [groupProp.key]: key } : {} })} />
+          onNewIn={(key) => setCreating({ preset: { ...presetBase, ...(groupProp && !groupProp.readonly && key !== null ? { [groupProp.key]: key } : {}) } })} />
       ) : (
         <DataTable rows={filtered} total={rowsRaw.length} columns={columns} sort={draft.sort}
           groups={groupProp ? visibleGroups : null} onSortChange={(sort) => setConfig({ sort })}

@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Lock, Plus, Trash2, UserPlus } from 'lucide-react'
-import { supabase } from '../lib/supabase'
+import { KeyRound, Lock, Mail, Plus, Trash2, UserPlus } from 'lucide-react'
+import { supabase, createIsolatedClient } from '../lib/supabase'
 import { useData } from '../context/DataContext'
 import { useAuth } from '../context/AuthContext'
 import { OPTION_KINDS, CUSTOM_PROPERTY_TYPES } from '../config/optionKinds'
 import { ENTITIES } from '../lib/properties'
 import { nextColor, PALETTE } from '../lib/color'
 import OptionsEditor from '../components/OptionsEditor'
-import { ConfirmButton, Modal, SelectField, SortableList } from '../components/ui'
+import { Avatar, ConfirmButton, Modal, SelectField, SortableList, Switch } from '../components/ui'
 
-const DATA_TABLES = ['employees', 'clients', 'ad_campaigns', 'briefs', 'tasks', 'config_options', 'workspace_settings']
+const DATA_TABLES = ['employees', 'clients', 'ad_campaigns', 'tasks', 'config_options', 'workspace_settings']
 
 // ── Option lists (stages, priorities, departments, …) ───────────────────────
 function DeleteOptionDialog({ kind, option, others, onClose }) {
@@ -201,6 +201,152 @@ function LabelRow({ prop, onCommit }) {
   )
 }
 
+
+// ── Team: people, roles, @usernames and logins ──────────────────────────────
+const randomPassword = () => {
+  const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  return Array.from(crypto.getRandomValues(new Uint32Array(12)), (n) => chars[n % chars.length]).join('')
+}
+const HANDLE_RE = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/
+
+function CreateLoginDialog({ person, onClose }) {
+  const { updateRow, notify } = useData()
+  const [password, setPassword] = useState(randomPassword)
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState(null)       // { password, note }
+  const [error, setError] = useState('')
+
+  const create = async () => {
+    if (password.length < 8) return setError('Use at least 8 characters.')
+    setBusy(true); setError('')
+    // A separate client, so the developer stays signed in while the account is created.
+    const { data, error: err } = await createIsolatedClient().auth.signUp({ email: person.email.trim(), password })
+    setBusy(false)
+    if (err) return setError(/registered|already/i.test(err.message) ? 'That email already has a login. Use “Reset password” instead.' : err.message)
+    const existed = Array.isArray(data?.user?.identities) && data.user.identities.length === 0   // Supabase hides duplicates this way
+    await updateRow('employees', person.id, { has_login: true })
+    if (existed) return setResult({ note: 'This email already had a login, so nothing was changed. Use “Reset password” if they forgot it.' })
+    const needsConfirm = !data?.session && !data?.user?.email_confirmed_at && !data?.user?.confirmed_at
+    setResult({ password, note: needsConfirm
+      ? 'Supabase is set to confirm emails: they must click the confirmation link first. To skip that, turn off Authentication → Providers → Email → “Confirm email” in Supabase.'
+      : 'They can sign in right away.' })
+    notify(`Login created for ${person.full_name}`)
+  }
+
+  return (
+    <Modal title={`Create login · ${person.full_name}`} onClose={onClose} width={460}>
+      {!result ? (
+        <>
+          <p className="muted-note">They will sign in with <strong>{person.email}</strong> and this password. Send it to them privately — they can change it later with “Forgot password”.</p>
+          <div className="field"><label>Temporary password</label>
+            <div className="row-gap">
+              <input className="form-input slim grow mono" value={password} onChange={(e) => setPassword(e.target.value)} aria-label="Temporary password" />
+              <button className="btn btn-ghost" type="button" onClick={() => setPassword(randomPassword())}>Generate</button>
+            </div></div>
+          {error && <div className="form-error">{error}</div>}
+          <div className="modal-actions">
+            <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
+            <button className="btn btn-primary" disabled={busy} onClick={create}><KeyRound size={13} /> {busy ? 'Creating…' : 'Create login'}</button>
+          </div>
+        </>
+      ) : (
+        <>
+          {result.password && (<><p>Login created. Copy this now — it is not shown again:</p>
+            <pre aria-label="Login details">{`Email:    ${person.email}\nPassword: ${result.password}`}</pre></>)}
+          <p className="muted-note">{result.note}</p>
+          <div className="modal-actions"><button className="btn btn-primary" onClick={onClose}>Done</button></div>
+        </>)}
+    </Modal>
+  )
+}
+
+function TeamRow({ person, roleOptions, deptOptions, onCreateLogin }) {
+  const { updateRow, notify } = useData()
+  const { resetPassword } = useAuth()
+  const [name, setName] = useState(person.full_name)
+  const [handle, setHandle] = useState(person.username || '')
+  const [mail, setMail] = useState(person.email)
+  useEffect(() => setName(person.full_name), [person.full_name])
+  useEffect(() => setHandle(person.username || ''), [person.username])
+  useEffect(() => setMail(person.email), [person.email])
+
+  const commit = (field, value, current) => {
+    const v = value.trim()
+    if (v === current) return
+    if (field === 'full_name' && !v) return setName(current)
+    if (field === 'username' && !HANDLE_RE.test(v)) { notify('Usernames use letters, numbers, _ and . only (e.g. nino or mariam.j)', 'error'); return setHandle(current || '') }
+    if (field === 'email' && !/^\S+@\S+\.\S+$/.test(v)) { notify('Enter a valid email', 'error'); return setMail(current) }
+    updateRow('employees', person.id, { [field]: v }).then(({ error }) => {
+      if (error) { if (field === 'username') setHandle(current || ''); if (field === 'email') setMail(current) }
+    })
+  }
+  const blurOnEnter = (e) => e.key === 'Enter' && e.currentTarget.blur()
+  const sendReset = async () => {
+    const { error } = await resetPassword(person.email)
+    notify(error ? error.message : `Password reset email sent to ${person.email}`, error ? 'error' : 'info')
+  }
+  return (
+    <div className={`team-row${person.active === false ? ' inactive' : ''}`}>
+      <Avatar name={person.full_name} size={30} />
+      <div className="team-id">
+        <input className="form-input slim" value={name} aria-label={`Name of ${person.full_name}`} onChange={(e) => setName(e.target.value)}
+          onBlur={() => commit('full_name', name, person.full_name)} onKeyDown={blurOnEnter} />
+        <input className="form-input slim mono" value={mail} aria-label={`Email of ${person.full_name}`} onChange={(e) => setMail(e.target.value)}
+          onBlur={() => commit('email', mail, person.email)} onKeyDown={blurOnEnter} />
+      </div>
+      <label className="handle"><span>@</span>
+        <input className="form-input slim mono" value={handle} aria-label={`Username of ${person.full_name}`} onChange={(e) => setHandle(e.target.value)}
+          onBlur={() => commit('username', handle, person.username)} onKeyDown={blurOnEnter} /></label>
+      <div className="team-pick"><SelectField options={roleOptions} value={person.role} onChange={(v) => updateRow('employees', person.id, { role: v })} placeholder="Role" width={220} /></div>
+      <div className="team-pick"><SelectField options={deptOptions} value={person.department} onChange={(v) => updateRow('employees', person.id, { department: v })} placeholder="Department" width={200} /></div>
+      <div className="team-login">
+        {person.has_login
+          ? <><span className="chip ok-chip">Has login</span><button className="btn btn-ghost sm" onClick={sendReset}><Mail size={12} /> Reset password</button></>
+          : <button className="btn btn-ghost sm" onClick={() => onCreateLogin(person)}><KeyRound size={12} /> Create login</button>}
+      </div>
+      <div className="team-active" title={person.active === false ? 'Inactive: no notifications, hidden from pickers' : 'Active'}>
+        <Switch checked={person.active !== false} onChange={(v) => updateRow('employees', person.id, { active: v })} /></div>
+    </div>
+  )
+}
+
+function TeamTab() {
+  const { employees, getOptions, insertRow, notify } = useData()
+  const [creating, setCreating] = useState(null)
+  const [form, setForm] = useState({ full_name: '', email: '', role: null, department: null })
+  const roleOptions = getOptions('role').map((o) => ({ value: o.value, label: o.value, color: o.color }))
+  const deptOptions = getOptions('department').map((o) => ({ value: o.value, label: o.value, color: o.color }))
+  const withLogin = employees.filter((e) => e.has_login).length
+  const sorted = [...employees].sort((a, b) => (a.active === false) - (b.active === false) || a.full_name.localeCompare(b.full_name))
+
+  const add = async () => {
+    if (!form.full_name.trim() || !/^\S+@\S+\.\S+$/.test(form.email.trim())) return notify('Enter a name and a valid email', 'error')
+    const { error } = await insertRow('employees', { full_name: form.full_name.trim(), email: form.email.trim(), role: form.role, department: form.department })
+    if (!error) { setForm({ full_name: '', email: '', role: null, department: null }); notify('Person added — create their login next') }
+  }
+  return (
+    <div className="settings-panel wide team-panel">
+      <div className="card">
+        <h3>Team <span className="count-note">{employees.length} people · {withLogin} with a login</span></h3>
+        <p className="muted-note">Everyone on the team has a role, an <strong>@username</strong> (used for mentions) and their own login. Their email here must match their login email. Inactive people stop receiving notifications and disappear from pickers, but keep their history. Roles are managed in <strong>Options → Team roles</strong>; the “Can open Reports” flag decides who sees the Reports page.</p>
+        <div className="team-head"><span /><span>Name · email</span><span>Username</span><span>Role</span><span>Department</span><span>Login</span><span>Active</span></div>
+        {sorted.map((p) => <TeamRow key={p.id} person={p} roleOptions={roleOptions} deptOptions={deptOptions} onCreateLogin={setCreating} />)}
+      </div>
+      <div className="card">
+        <h3>Add a person</h3>
+        <div className="team-add">
+          <input className="form-input slim" placeholder="Full name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} aria-label="New person name" />
+          <input className="form-input slim" placeholder="name@company.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} aria-label="New person email" />
+          <SelectField options={roleOptions} value={form.role} onChange={(v) => setForm({ ...form, role: v })} placeholder="Role" width={220} />
+          <SelectField options={deptOptions} value={form.department} onChange={(v) => setForm({ ...form, department: v })} placeholder="Department" width={200} />
+          <button className="btn btn-primary" onClick={add}><UserPlus size={14} /> Add</button>
+        </div>
+      </div>
+      {creating && <CreateLoginDialog person={creating} onClose={() => setCreating(null)} />}
+    </div>
+  )
+}
+
 // ── Workspace (branding, thresholds, developer accounts) ────────────────────
 function Field({ label, children, hint }) {
   return <div className="field"><label>{label}</label>{children}{hint && <div className="muted-note">{hint}</div>}</div>
@@ -250,11 +396,35 @@ function AdminsCard() {
   )
 }
 
+function AccessCard() {
+  const { settings, setSetting, employees } = useData()
+  const on = settings.require_login
+  const withLogin = employees.filter((e) => e.has_login && e.active !== false).length
+  return (
+    <div className="card">
+      <h3>Access</h3>
+      <div className="access-row">
+        <div className="grow">
+          <strong>{on ? 'Sign-in is required' : 'Open test mode'}</strong>
+          <div className="muted-note">{on
+            ? 'Only signed-in team members (an active employee, matched by email) can see or change anything. Everyone else sees just the login screen.'
+            : 'Anyone with the link can see and edit everything and picks who they are under “Viewing as”. Use this only while testing.'}</div>
+          <div className="muted-note">{withLogin} of {employees.filter((e) => e.active !== false).length} active people have a login (Team tab).</div>
+        </div>
+        {on
+          ? <ConfirmButton className="btn btn-ghost" label="Back to open test mode" confirmLabel="Click again to open it up" onConfirm={() => setSetting('require_login', false)} />
+          : <ConfirmButton className="btn btn-primary" label="Require sign-in" confirmLabel="Click again — everyone must log in" onConfirm={() => setSetting('require_login', true)} />}
+      </div>
+    </div>
+  )
+}
+
 function WorkspaceTab() {
   const { settings, setSetting, getOptions } = useData()
   const stages = getOptions('stage')
   return (
     <div className="settings-panel wide">
+      <AccessCard />
       <div className="card">
         <h3>Branding</h3>
         <div className="field-grid">
@@ -279,6 +449,10 @@ function WorkspaceTab() {
           <Field label="Bounce moves task to" hint="Stage a task jumps to when an AM bounces it.">
             <SelectField options={stages.map((s) => ({ value: s.value, label: s.value, color: s.color }))} value={settings.bounce_stage}
               onChange={(v) => setSetting('bounce_stage', v)} placeholder="Don't change the stage" />
+          </Field>
+          <Field label="Forwarding to a campaign moves task to" hint="Stage a task jumps to when it is forwarded to an ad campaign (skipped if it is already delivered).">
+            <SelectField options={stages.map((o) => ({ value: o.value, label: o.value, color: o.color }))} value={settings.forward_stage}
+              onChange={(v) => setSetting('forward_stage', v)} placeholder="Don't change the stage" />
           </Field>
         </div>
       </div>
@@ -306,10 +480,11 @@ export default function SettingsPage({ onSignIn }) {
         <div className="page-subtitle">Everything here changes the app for everyone, instantly.</div>
       </div></div>
       <div className="tab-bar">
-        {[['options', 'Options & colours'], ['properties', 'Properties'], ['workspace', 'Workspace']].map(([k, l]) => (
+        {[['options', 'Options & colours'], ['team', 'Team'], ['properties', 'Properties'], ['workspace', 'Workspace']].map(([k, l]) => (
           <button key={k} className={`tab-btn${tab === k ? ' active' : ''}`} onClick={() => setTab(k)}>{l}</button>))}
       </div>
       {tab === 'options' && <OptionsTab />}
+      {tab === 'team' && <TeamTab />}
       {tab === 'properties' && <PropertiesTab />}
       {tab === 'workspace' && <WorkspaceTab />}
     </div>
