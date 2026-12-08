@@ -1,4 +1,4 @@
-# Looper Tasks (v4.7)
+# Looper Tasks (v4.8)
 
 Internal task manager for Looper Agency: React 18 + Vite + Supabase.
 **Clients → Tasks → (forwarded to) Ad campaigns.** Briefs no longer exist: the brief is the task itself, opened as a half-page panel.
@@ -50,7 +50,8 @@ Light and dark themes, self-hosted fonts and a token-based stylesheet. People sw
 
 ## Dithered effects (v4.7)
 Chunky, dithered "pixel" explosions that thin out through an ordered pattern instead of fading smoothly.
-- **Sign-in**: after a correct password the 3D infinity bursts into particles and the sign-in scene dissolves outward from it, revealing your dashboard. The logo mark in the sidebar gives a small burst when the app has appeared.
+- **Landing page**: a near-black sign-in scene with dithered glows; the Looper infinity is built from ~30,000 dithered particles that turn with the pointer, run away from the cursor in a swirl (glowing as they go) and spring back to their places when it leaves. No WebGL needed.
+- **Sign-in**: after a correct password the particle infinity bursts into particles and the sign-in scene dissolves outward from it, revealing your dashboard. The logo mark in the sidebar gives a small burst when the app has appeared.
 - **Delivered**: when a task moves into a stage flagged *Counts as delivered*, a green burst of about half a second pops from its card (or the brief panel if the card is out of view).
 - **Bounces**: a client bounce is a sharp red burst, an internal bounce a softer amber one.
 - **Reports**: the first time you open a *record* month (or year) in a session, the Delivered number bursts and the scorecard says "Record — most delivered in any month". Needs at least 3 deliveries and an earlier period to beat; only for unfiltered reports.

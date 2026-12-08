@@ -36,6 +36,13 @@ export function DitherBackdrop() {
   return <canvas ref={ref} className="dither-backdrop" aria-hidden="true" />
 }
 
+/** Two static dithered glows (violet top-left, blue bottom-right) for the sign-in scene. */
+export function SceneGlow() {
+  const a = useCanvasDraw((cv) => drawGradient(cv, { colors: ['#33279a', '#241c70', '#150f45', '#0a0824'], px: 4, from: [0.02, 0.02], reach: 0.8, alpha: 0.5 }))
+  const b = useCanvasDraw((cv) => drawGradient(cv, { colors: ['#163a94', '#0f2a6c', '#0a1c48', '#060f28'], px: 4, from: [1, 1], reach: 0.8, alpha: 0.45 }))
+  return <><canvas ref={a} className="as-layer as-dither d1" aria-hidden="true" /><canvas ref={b} className="as-layer as-dither d2" aria-hidden="true" /></>
+}
+
 /** The loading screen: a dotted infinity with a travelling glow. */
 function LoadingArt() {
   const ref = useRef(null)
@@ -67,6 +74,7 @@ export function Cover({ kind, renderLogin, onGone }) {
     if (shown === 'login') {
       const stage = el.querySelector('.loop-stage')?.getBoundingClientRect()
       const rect = stage && stage.width ? stage : { left: innerWidth * 0.15, top: innerHeight * 0.2, width: innerWidth * 0.4, height: innerHeight * 0.5 }
+      window.dispatchEvent(new Event('looper:loop-scatter'))      // the loop's own particles fly apart
       infinityBurst(rect)
       dissolve(el, { origin: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }, duration: 1250, cell: 8 }).then(finish)
     } else {

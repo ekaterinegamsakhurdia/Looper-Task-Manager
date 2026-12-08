@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import LoopCanvas from './LoopCanvas'
+import { SceneGlow } from './Dither'
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -37,6 +38,7 @@ export default function AuthScene({ brand, children }) {
   return (
     <div className="auth-scene" data-theme="dark" ref={root}>
       <div className="as-layer as-glow" />
+      <SceneGlow />
       <div className="as-layer as-blob b1" /><div className="as-layer as-blob b2" /><div className="as-layer as-blob b3" />
       <div className="as-layer as-prism"><i /><i /><i /><i /></div>
       <LoopCanvas pointer={pointer} still={still} />

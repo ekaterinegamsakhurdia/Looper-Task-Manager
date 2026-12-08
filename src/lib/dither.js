@@ -130,7 +130,7 @@ export function infinityBurst(rect) {
   if (!fxAllowed()) return
   const parts = []
   const o = { ...defaults, life: 1250, drag: 0.955, size: 1, colors: PALETTES.signin, power: 1.3 }
-  for (const p of infinityPoints(rect, 1500)) {
+  for (const p of infinityPoints(rect, 700)) {
     const a = Math.atan2(p.y - p.cy, p.x - p.cx) + (Math.random() - 0.5) * 1.1
     parts.push(mk(p.x, p.y, a, rand(80, 760), o))
   }

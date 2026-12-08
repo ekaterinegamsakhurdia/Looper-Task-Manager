@@ -445,23 +445,22 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .mini-select:
 /* ══ Sign-in / registration scene ═══════════════════════════════════════════
    An art-directed, always-dark stage (so it uses its own gradient stops rather than app tokens).
    Layers move at different depths with the pointer via --px / --py (-1…1, set by AuthScene.jsx). */
-.auth-scene { position: fixed; inset: 0; overflow: hidden; background: #040813; color: var(--text); isolation: isolate; --px: 0; --py: 0; }
+.auth-scene { position: fixed; inset: 0; overflow: hidden; background: #01030a; color: var(--text); isolation: isolate; --px: 0; --py: 0; }
 .as-layer { position: absolute; inset: -8%; pointer-events: none; will-change: transform; }
 .as-glow {
   background:
-    radial-gradient(70% 70% at 24% 22%, rgba(88, 52, 220, .55), transparent 62%),
-    radial-gradient(60% 60% at 88% 92%, rgba(24, 84, 214, .5), transparent 64%),
-    radial-gradient(40% 40% at 60% 8%, rgba(224, 79, 216, .18), transparent 70%),
-    linear-gradient(135deg, #070a1f 0%, #0d0a30 48%, #061630 100%);
+    radial-gradient(70% 70% at 24% 22%, rgba(88, 52, 220, .16), transparent 62%),
+    radial-gradient(60% 60% at 88% 92%, rgba(24, 84, 214, .14), transparent 64%),
+    linear-gradient(135deg, #02040c 0%, #03030f 48%, #020711 100%);
   transform: translate3d(calc(var(--px) * -8px), calc(var(--py) * -8px), 0);
 }
-.as-blob { border-radius: 50%; filter: blur(70px); inset: auto; mix-blend-mode: screen; }
+.as-blob { border-radius: 50%; filter: blur(80px); inset: auto; mix-blend-mode: screen; opacity: .28; }
 .as-blob.b1 { width: 52vmax; height: 52vmax; left: 2%; top: 6%; background: radial-gradient(circle, rgba(124, 92, 252, .75), transparent 66%); transform: translate3d(calc(var(--px) * 26px), calc(var(--py) * 22px), 0); }
 .as-blob.b2 { width: 44vmax; height: 44vmax; right: -6%; bottom: -10%; background: radial-gradient(circle, rgba(46, 107, 255, .7), transparent 66%); transform: translate3d(calc(var(--px) * -38px), calc(var(--py) * -30px), 0); }
 .as-blob.b3 { width: 30vmax; height: 30vmax; left: 34%; bottom: -14%; background: radial-gradient(circle, rgba(236, 72, 190, .45), transparent 66%); transform: translate3d(calc(var(--px) * 52px), calc(var(--py) * -40px), 0); }
 
 /* prism light: spectrum bands, a soft bloom and a sharp ray each */
-.as-prism { transform: translate3d(calc(var(--px) * 44px), calc(var(--py) * 24px), 0) rotate(-22deg); mix-blend-mode: screen; }
+.as-prism { transform: translate3d(calc(var(--px) * 44px), calc(var(--py) * 24px), 0) rotate(-22deg); mix-blend-mode: screen; opacity: .38; }
 .as-prism i { position: absolute; left: -25%; width: 150%; height: 96px; --spec: linear-gradient(90deg, transparent 0%, #ff4d8d 16%, #ffb347 30%, #f4ff6a 42%, #4dffb0 54%, #4dc3ff 67%, #8f6bff 82%, transparent 100%); }
 .as-prism i::before, .as-prism i::after { content: ''; position: absolute; left: 0; right: 0; background: var(--spec); }
 .as-prism i::before { top: 0; bottom: 0; filter: blur(38px); opacity: .34; }
@@ -474,6 +473,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .mini-select:
 .as-grain { position: absolute; inset: 0; pointer-events: none; opacity: .09; mix-blend-mode: overlay; z-index: 3;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
 
+/* dithered glows + the particle loop */
+.as-dither { width: 100%; height: 100%; image-rendering: pixelated; inset: 0; opacity: .85; }
+.as-dither.d1 { transform: translate3d(calc(var(--px) * -10px), calc(var(--py) * -8px), 0); }
+.as-dither.d2 { transform: translate3d(calc(var(--px) * -16px), calc(var(--py) * -12px), 0); }
+.loop-canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 /* the loop */
 .loop-stage { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 1.4s var(--ease); }
 .loop-stage[data-ready='1'] { opacity: 1; }
@@ -494,7 +498,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .mini-select:
 .as-card {
   position: relative; width: 420px; max-width: 100%; margin: 0; padding: 34px 32px 28px; display: flex; flex-direction: column; text-align: left;
   border-radius: var(--r-5); border: 1px solid rgba(255, 255, 255, .11);
-  background: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .025)), rgba(9, 15, 32, .58);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02)), rgba(4, 7, 18, .72);
   -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
   box-shadow: 0 40px 90px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .18);
   transform: perspective(1100px) rotateY(calc(var(--px) * -2deg)) rotateX(calc(var(--py) * 1.6deg)) translate3d(calc(var(--px) * -10px), calc(var(--py) * -8px), 0);
