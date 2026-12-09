@@ -1,13 +1,13 @@
 {
   "name": "looper-tasks",
   "private": true,
-  "version": "4.13.0",
+  "version": "4.14.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test src/lib/filters.test.js src/lib/report.test.js",
+    "test": "node --test src/lib/filters.test.js src/lib/report.test.js src/lib/week.test.js",
     "gen:defaults": "node scripts/gen-defaults-sql.mjs > supabase/02_defaults.sql",
     "gen:testdata": "node scripts/gen-test-data.mjs > supabase/03_test_data.sql"
   },

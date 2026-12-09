@@ -1,4 +1,4 @@
-# Looper Tasks (v4.13)
+# Looper Tasks (v4.14)
 
 Internal task manager for Looper Agency: React 18 + Vite + Supabase.
 **Clients → Tasks → (forwarded to) Ad campaigns.** Briefs no longer exist: the brief is the task itself, opened as a half-page panel.
@@ -116,3 +116,7 @@ The app is a static site; Supabase is the backend. No server settings or URL rew
 ## Who sees what (v4.13)
 - **Customize**: developer account only (hidden from the menu, the page refuses anyone else, and the database only lets `is_developer()` write options, views, properties and settings).
 - **Reports**: developer account and people whose role is *Delivery Manager* only. This is a fixed rule (no longer a role setting). Reports is a view over tasks that every team member can already read, so this controls the page, not the underlying task data.
+
+## Viewing as, and the weekly view (v4.14)
+- **Viewing as** (developer, bottom of the sidebar): picking a colleague now shows exactly what they see. The developer's own powers switch off (no Customize, no Reports unless that person is a Delivery Manager, no editing of skeletons or views), you land on their home page, and a bar at the top says who you are viewing as with a *Back to developer* button. "Nobody (everyone)" or the developer's own name is the normal developer view. Writes still go through the developer login, so this changes what you *see*, not who the database thinks you are.
+- **Weekly / My week** tab on Tasks and on every department board: Monday → Sunday columns of one person's tasks, placed by internal deadline (or client deadline). Everyone opens it on their own tasks; the developer gets a person picker (including Everyone). Still-open tasks from earlier weeks sit in an "Earlier, still open" strip. Cards open the task on the left half, *New* on a day opens the create panel on the right with that date and person filled in, and dragging a card to another day moves its deadline. On a phone the days stack in one column. It is a built-in tab, not a saved view, so there are no database changes.

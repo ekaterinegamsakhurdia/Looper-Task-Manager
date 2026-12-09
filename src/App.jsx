@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { BarChart3, Inbox, LayoutGrid, Layers, LogIn, LogOut, Menu, Radio, Settings, ShieldCheck, Users } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { BarChart3, Eye, Inbox, LayoutGrid, Layers, LogIn, LogOut, Menu, Radio, Settings, ShieldCheck, Users } from 'lucide-react'
 import { supabaseConfigured } from './lib/supabase'
 import { BRAND } from './config/brand'
 import { alpha, darken } from './lib/color'
@@ -127,8 +127,8 @@ function NewPasswordModal() {
 }
 
 function Shell() {
-  const { status, settings, toasts, employees, meId, me, setViewingAs, access, lockedToSession, unreadCount, canViewReports, getOptions, db } = useData()
-  const { email, isDeveloper, signOut, recovery, ready } = useAuth()
+  const { status, settings, toasts, employees, meId, me, setViewingAs, access, lockedToSession, unreadCount, canViewReports, getOptions, db, isDeveloper, impersonating } = useData()   // isDeveloper here = acting as the developer (false while viewing as someone)
+  const { email, isDeveloper: realDev, signOut, recovery, ready } = useAuth()
   const [page, setPage] = useState(() => { try { return localStorage.getItem(PAGE_KEY) || null } catch { return null } })   // null = not landed yet
   const [login, setLogin] = useState(false)
   const [curtain, setCurtain] = useState(false)   // the department picker
@@ -173,6 +173,18 @@ function Shell() {
     const home = homeFor({ isDeveloper, canViewReports, me, departments })
     setPage(home); try { localStorage.setItem(PAGE_KEY, home) } catch { /* ignore */ }
   }, [access, page, status.loading, isDeveloper, canViewReports, me, departments])
+
+  // Switching who the developer is viewing as lands on that person's own home page, like signing in as them.
+  const actor = useRef(null)
+  useEffect(() => {
+    if (access !== 'ok' || status.loading) return
+    const key = `${meId || ''}|${impersonating}`
+    if (actor.current === null) { actor.current = key; return }
+    if (actor.current === key) return
+    actor.current = key
+    const home = homeFor({ isDeveloper, canViewReports, me, departments })
+    setPage(home); try { localStorage.setItem(PAGE_KEY, home) } catch { /* ignore */ }
+  }, [access, status.loading, meId, impersonating, isDeveloper, canViewReports, me, departments])
 
   useEffect(() => { if (access === 'login' && ready) setFlow(true) }, [access, ready])
 
@@ -224,9 +236,9 @@ function Shell() {
           {email ? (
             <div className="acct">
               <span className="acct-who" title={email}>
-                {me && <Avatar name={me.full_name} size={22} />}
-                <span className="acct-text"><strong>{me ? me.full_name : (isDeveloper ? 'Developer' : email)}</strong>
-                  <small>{isDeveloper && <ShieldCheck size={11} />}{isDeveloper ? `Developer${roleLabel}` : (me?.role || '')}</small></span>
+                {me && !impersonating && <Avatar name={me.full_name} size={22} />}
+                <span className="acct-text"><strong>{me && !impersonating ? me.full_name : (realDev ? 'Developer' : email)}</strong>
+                  <small>{realDev && <ShieldCheck size={11} />}{impersonating ? `Viewing as ${me.full_name.split(' ')[0]}` : realDev ? `Developer${roleLabel}` : (me?.role || '')}</small></span>
               </span>
               <FxToggle />
               <button className="icon-btn" title="Sign out" aria-label="Sign out" onClick={signOut}><LogOut size={14} /></button>
@@ -241,6 +253,11 @@ function Shell() {
         <button className="icon-btn menu-btn" aria-label={navOpen ? 'Close menu' : 'Open menu'} aria-expanded={navOpen} aria-controls="sidebar" onClick={() => setNavOpen((o) => !o)}><Menu size={18} /></button>
         <div className="topbar-brand"><span className="topbar-mark">{settings.logo_text}</span><strong>{settings.org_name}</strong></div>
       </header>
+      {impersonating && me && (
+        <div className="viewing-bar" role="status">
+          <Eye size={14} /><span>Viewing as <strong>{me.full_name}</strong>{me.role ? ` · ${me.role}` : ''}. You see what they see; developer tools are off.</span>
+          <button className="btn btn-ghost sm" onClick={() => setViewingAs(null)}>Back to developer</button>
+        </div>)}
       <main id="main" className="main-area" tabIndex={-1}><div className="page-body">
         {lost ? <NotFound path={path} onHome={() => { window.history.replaceState({}, '', `${base}/`); setLost(false) }} />
           : current === 'settings' ? <SettingsPage onSignIn={() => setLogin(true)} />

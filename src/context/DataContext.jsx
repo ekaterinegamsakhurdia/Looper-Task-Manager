@@ -272,8 +272,13 @@ export function DataProvider({ children }) {
     try { localStorage.setItem(`${BRAND.slug}:viewing-as`, id || 'none') } catch { /* ignore */ }
   }, [])
 
-  // Reports are for the developer account and Delivery Managers only (fixed rule, not a setting).
-  const canViewReports = isDeveloper || (!!sessionEmployee && String(sessionEmployee.role || '').trim().toLowerCase() === 'delivery manager')
+  // "Viewing as" a colleague means seeing exactly what they see: the developer's own powers (Customize, Reports,
+  // editing skeletons and views…) switch off until the developer goes back to "Nobody" or to their own name.
+  const impersonating = isDeveloper && !!meId && meId !== sessionEmployee?.id
+  const actingDeveloper = isDeveloper && !impersonating
+  // Reports: developer account, or a Delivery Manager (the person being viewed, when impersonating).
+  const roleOfActor = String((impersonating ? me : sessionEmployee)?.role || '').trim().toLowerCase()
+  const canViewReports = actingDeveloper || roleOfActor === 'delivery manager'
 
   // The site always opens on the sign-in page. 'login' = nobody signed in · 'noaccess' = signed in, but not on the team · 'ok'
   // (`require_login` only decides whether the DATABASE also refuses visitors who are not signed in.)
@@ -333,11 +338,11 @@ export function DataProvider({ children }) {
   const value = useMemo(() => ({
     db, status, toasts, notify, reload, updateRow, insertRow, deleteRow, setSetting, rpc,
     settings, getOptions, optionMeta, optionsFor, labelFor, props, rows, maps,
-    employees: db.employees, me, meId, setViewingAs, isDeveloper, lockedToSession, sessionEmployee, canViewReports, access,
+    employees: db.employees, me, meId, setViewingAs, isDeveloper: actingDeveloper, realDeveloper: isDeveloper, impersonating, lockedToSession, sessionEmployee, canViewReports, access,
     inbox, unreadCount, setRead, markAllRead, loadInbox, forwardTask,
     views: db.saved_views, today,
   }), [db, status, toasts, notify, reload, updateRow, insertRow, deleteRow, setSetting, rpc,
-    settings, getOptions, optionMeta, optionsFor, labelFor, props, rows, maps, me, meId, setViewingAs, isDeveloper,
+    settings, getOptions, optionMeta, optionsFor, labelFor, props, rows, maps, me, meId, setViewingAs, isDeveloper, actingDeveloper, impersonating,
     lockedToSession, sessionEmployee, canViewReports, access, inbox, unreadCount, setRead, markAllRead, loadInbox, forwardTask, today])
 
   return <DataCtx.Provider value={value}>{children}</DataCtx.Provider>

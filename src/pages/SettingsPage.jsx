@@ -532,7 +532,7 @@ function WorkspaceTab() {
 }
 
 export default function SettingsPage({ onSignIn }) {
-  const { isDeveloper } = useAuth()
+  const { isDeveloper } = useData()      // false while viewing as a colleague
   const [tab, setTab] = useState('options')
   if (!isDeveloper) {
     return (

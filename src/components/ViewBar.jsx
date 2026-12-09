@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   ArrowDownAZ, ArrowUpAZ, Columns3, Copy, Eye, EyeOff, Filter, Layers, LayoutGrid, MoreHorizontal,
-  Plus, Search, Table2, Trash2, X, ChevronLeft, ChevronRight, SlidersHorizontal,
+  Plus, Search, Table2, CalendarDays, Trash2, X, ChevronLeft, ChevronRight, SlidersHorizontal,
 } from 'lucide-react'
 import { Popover, SortableList, ConfirmButton } from './ui'
 import { FilterGroupEditor } from './FilterBuilder'
@@ -119,7 +119,7 @@ function ViewTab({ view, active, onSelect, canEdit, index, count, actions }) {
 
 export default function ViewBar({
   entity, views, activeId, onSelect, config, setConfig, dirty, props, groups, search, setSearch,
-  isDeveloper, onSave, onReset, onCreateView, viewActions, onNew, newLabel,
+  isDeveloper, onSave, onReset, onCreateView, viewActions, onNew, newLabel, weekly = null,
 }) {
   const [newName, setNewName] = useState('')
   const filterCount = countRules(config.filter)
@@ -133,6 +133,10 @@ export default function ViewBar({
         {views.map((v, i) => (
           <ViewTab key={v.id} view={v} index={i} count={views.length} active={v.id === activeId} onSelect={onSelect}
             canEdit={isDeveloper} actions={viewActions} />))}
+        {weekly && (
+          <div className={`vtab vtab-week${weekly.active ? ' active' : ''}`}>
+            <button className="vtab-btn" aria-current={weekly.active ? 'true' : undefined} onClick={weekly.onSelect}><CalendarDays size={13} />{weekly.label}</button>
+          </div>)}
         {isDeveloper && (
           <Popover width={250} trigger={({ toggle }) => (
             <button className="vtab-add" onClick={() => { setNewName(''); toggle() }}><Plus size={13} /> Add view</button>)}>
@@ -147,6 +151,7 @@ export default function ViewBar({
       </div>
 
       <div className="toolbar">
+        {!weekly?.active && (<>
         <div className="seg">
           <button className={!boardColumns ? 'on' : ''} aria-pressed={!boardColumns} onClick={() => setConfig({ layout: 'table' })}><Table2 size={13} /> Table</button>
           <button className={boardColumns ? 'on' : ''} aria-pressed={!!boardColumns} onClick={() => setConfig({
@@ -183,6 +188,8 @@ export default function ViewBar({
         </Popover>
 
         <div className="searchbox"><Search size={13} /><input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+
+        </>)}
 
         <div className="toolbar-spacer" />
         {dirty && (

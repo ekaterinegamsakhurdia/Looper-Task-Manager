@@ -7,6 +7,7 @@ import ViewBar from '../components/ViewBar'
 import DataTable from '../components/DataTable'
 import KanbanBoard from '../components/KanbanBoard'
 import DbPanels from '../components/DbPanels'
+import WeekView from '../components/WeekView'
 import { morph, wipe } from '../lib/morph'
 import { assignmentNote } from '../lib/assign'
 import { PageHeader } from '../components/Dither'
@@ -29,11 +30,13 @@ function normalize(cfg, props) {
   }
 }
 
+const WEEK_ID = '__week'     // built-in tab (not a saved view): each person's own tasks over Monday → Sunday
+
 /** One Notion-style database page (Tasks / Clients / Ad Ops) driven by saved views.
  *  `scope` ({ prop, value }) pins the page to a slice of the data — the per-department boards
  *  are the Tasks page scoped to one department, opening on a board view. */
 export default function DatabasePage({ entity, scope = null }) {
-  const { props: allProps, rows: allRows, views: allViews, optionsFor, labelFor, meId, today, isDeveloper,
+  const { props: allProps, rows: allRows, views: allViews, optionsFor, labelFor, meId, today, isDeveloper, employees,
     updateRow, insertRow, deleteRow, getOptions, notify, db, maps } = useData()
   const def = ENTITIES[entity]
   const props = allProps[entity]
@@ -46,6 +49,7 @@ export default function DatabasePage({ entity, scope = null }) {
   const lsKey = `${BRAND.slug}:view:${entity}${scope ? `:${scope.prop}=${scope.value}` : ''}`
   const [activeId, setActiveId] = useState(() => { try { return localStorage.getItem(lsKey) } catch { return null } })
   const firstBoard = views.find((v) => v.config?.layout === 'board' && v.config?.groupBy === 'stage') || views.find((v) => v.config?.layout === 'board')
+  const weekMode = entity === 'tasks' && activeId === WEEK_ID
   const active = views.find((v) => v.id === activeId) || (scope && firstBoard) || views[0] || null
   const saved = useMemo(() => normalize(active?.config, props), [active, props])
   const savedJson = JSON.stringify(saved)
@@ -60,6 +64,7 @@ export default function DatabasePage({ entity, scope = null }) {
   const openRecord = useCallback((id) => panels.current?.open(id), [])
   const openCreate = useCallback((preset) => panels.current?.create(preset), [])
 
+  const selectWeek = () => wipe(() => { setActiveId(WEEK_ID); setSearch(''); try { localStorage.setItem(lsKey, WEEK_ID) } catch { /* ignore */ } })
   const selectView = (id) => wipe(() => { setActiveId(id); setSearch(''); try { localStorage.setItem(lsKey, id) } catch { /* ignore */ } })
 
   const ctx = useMemo(() => ({ propMap, meId, today, optionsFor, labelFor }), [propMap, meId, today, optionsFor, labelFor])
@@ -147,16 +152,21 @@ export default function DatabasePage({ entity, scope = null }) {
         subtitle={<>{rowsRaw.length} {def.singular}{rowsRaw.length === 1 ? '' : 's'}{scope && ` · every ${def.singular} of the ${scope.value} department`}
           {entity === 'campaigns' && ' · one row per running ad campaign — update Last Reported every time a report is sent'}</>} />
 
-      <ViewBar entity={entity} views={views} activeId={active?.id} onSelect={selectView} config={draft} setConfig={viewConfig}
-        dirty={dirty && !!active} props={props} groups={groups} search={search} setSearch={setSearch}
+      <ViewBar entity={entity} views={views} activeId={weekMode ? null : active?.id} onSelect={selectView} config={draft} setConfig={viewConfig}
+        dirty={dirty && !!active && !weekMode} props={props} groups={groups} search={search} setSearch={setSearch}
         isDeveloper={isDeveloper} onSave={onSave} onReset={() => setDraft(saved)} onCreateView={onCreateView}
-        viewActions={viewActions} onNew={() => openCreate(presetBase)} newLabel={`New ${def.singular}`} />
+        viewActions={viewActions} onNew={() => openCreate(presetBase)} newLabel={`New ${def.singular}`}
+        weekly={entity === 'tasks' ? { active: weekMode, onSelect: selectWeek, label: isDeveloper ? 'Weekly' : 'My week' } : null} />
 
-      {needsMe && (
+      {needsMe && !weekMode && (
         <div className="notice">This view filters by “Me”. Pick who you are under <strong>Viewing as</strong> (bottom of the sidebar) to see your items.</div>)}
 
       <div className="view-area">
-      {board ? (
+      {weekMode ? (
+        <WeekView key={meId || 'all'} rows={rowsRaw} propMap={propMap} today={today} meId={meId} employees={employees} canPick={isDeveloper}
+          onOpen={(r) => openRecord(r.id)} onCreate={(preset) => openCreate({ ...presetBase, ...preset })}
+          onMoveDay={(row, key, date) => onCellChange(row, propMap[key], date)} />
+      ) : board ? (
         <KanbanBoard groups={visibleGroups} titleProp={titleProp} cardProps={cardProps} onOpen={(r) => openRecord(r.id)}
           onMove={onMove} canReorder={canReorder} onReorder={reorderColumns}
           onHide={(k) => setConfig({ hiddenGroups: [...draft.hiddenGroups, String(k)] })}

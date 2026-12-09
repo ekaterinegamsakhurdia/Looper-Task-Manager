@@ -918,3 +918,39 @@ html[data-vt='wipe']::view-transition-new(view-area) { animation: view-wipe 600m
 }
 @media (max-width: 480px) { .dept-card { height: 252px; } .dept-name { font-size: 21px; } }
 @media (prefers-reduced-motion: reduce) { .curtain-sheet, .curtain-veil, .dept-card { transition: none; transition-delay: 0s; } }
+
+/* ── v4.14 Viewing as ──────────────────────────────────────────────────────────────────────────────────────────────── */
+.viewing-bar { display: flex; align-items: center; gap: 12px; padding: 8px 28px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); font-size: var(--fs-sm); color: var(--text); }
+.viewing-bar span { flex: 1; min-width: 0; }
+@media (max-width: 900px) { .viewing-bar { padding: 8px 16px; flex-wrap: wrap; } }
+
+/* ── v4.14 Weekly tasks ─────────────────────────────────────────────────────────────────────────────────────────────── */
+.week { display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px; }
+.week-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.week-nav { display: flex; align-items: center; gap: 8px; }
+.week-range { min-width: 150px; text-align: center; font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+.week-who { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--muted); }
+.week-who select { height: 32px; padding: 0 28px 0 12px; border: 1px solid var(--border); border-radius: var(--r-2); background: var(--surface2); color: var(--text); font-size: var(--fs-sm); }
+.week-who-static { font-size: var(--fs-sm); font-weight: 600; }
+.week-grid { display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 8px; align-items: start; overflow-x: auto; padding-bottom: 8px; }
+.wday { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-4); min-height: 280px; display: flex; flex-direction: column; transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease); }
+.wday.weekend { background: color-mix(in srgb, var(--surface) 70%, var(--page)); }
+.wday.today { border-color: color-mix(in srgb, var(--violet) 70%, var(--border)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--violet) 40%, transparent); }
+.wday.drag-over { border-color: var(--violet); background: color-mix(in srgb, var(--violet) 8%, var(--surface)); }
+.wday-head { display: flex; align-items: baseline; gap: 8px; padding: 12px 12px 8px; }
+.wday-dow { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+.wday-num { font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.wday-today { font-size: var(--fs-xs); font-weight: 600; color: var(--violet); }
+.wday-head .count-note { margin-left: auto; }
+.wday-cards { display: flex; flex-direction: column; gap: 8px; padding: 0 8px 8px; flex: 1; }
+.wday-empty { padding: 12px 4px; font-size: var(--fs-xs); color: var(--dim); }
+.wcard { cursor: pointer; } .wcard:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.week-earlier { background: var(--surface); border: 1px solid color-mix(in srgb, var(--red, #ef4444) 35%, var(--border)); border-radius: var(--r-4); padding: 12px; }
+.week-earlier.undated { border-color: var(--border); }
+.week-earlier-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: var(--fs-sm); }
+.week-earlier-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+@media (max-width: 900px) {
+  .week-grid { grid-template-columns: 1fr; overflow: visible; }
+  .wday { min-height: 0; }
+  .week-range { min-width: 0; flex: 1; }
+}
