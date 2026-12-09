@@ -13,7 +13,15 @@ const pack = (r, g, b) => ((255 << 24) | (Math.round(b) << 16) | (Math.round(g) 
 const hexRgb = (h) => { const n = parseInt(String(h).replace('#', '').padEnd(6, '0').slice(0, 6), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255] }
 
 /** dark → colour → white-hot, K shades (the loop's ramp, in the department's colour) */
-export function ramp(hex) {
+export function ramp(hex, light = false) {
+  if (light) {   // on a pale card: pale tint → the colour → deep ink, so dense/bright particles read darker
+    const b = hexRgb(hex)
+    return Uint32Array.from({ length: K }, (_, k) => {
+      const f = k / (K - 1)
+      const c = f < 0.6 ? b.map((v) => mix(v, 255, 0.62 * (1 - f / 0.6))) : b.map((v, i) => mix(v, [20, 14, 60][i], ((f - 0.6) / 0.4) * 0.62))
+      return pack(c[0], c[1], c[2])
+    })
+  }
   const base = hexRgb(hex), deep = base.map((v, i) => mix(v * 0.22, [30, 20, 90][i], 0.35))
   return Uint32Array.from({ length: K }, (_, k) => {
     const f = k / (K - 1)
@@ -135,7 +143,7 @@ export const hasLogo = (shape) => !!SHAPES[shape]
  * Draw the logo for `shape` ('design' | 'production' | 'dm' | 'copy' | 'm:X' for a letter) into `cv`. Returns { stop(), hot(on) }.
  * `colors` is [base hex]; `delay` (s) holds the intro back; `still` draws one frame; `pointer` is { current: { x, y } | null } in client px.
  */
-export function runLogo(cv, { shape, color = '#8f6bff', delay = 0, still = false, pointer }) {
+export function runLogo(cv, { shape, color = '#8f6bff', delay = 0, still = false, pointer, light = false }) {
   const mono = shape.startsWith('m:')
   const PX = cv.clientWidth > 0 && cv.clientWidth < 230 ? 2 : PX0, kc = PX0 / PX
   const RAD = RADIUS * kc, PU = PUSH * kc, SW = SWIRL * kc, MV = MAXV * kc
@@ -143,7 +151,7 @@ export function runLogo(cv, { shape, color = '#8f6bff', delay = 0, still = false
   const N = P.length
   const pos = mono ? (p, t, o) => { o.x = p.x; o.y = p.y; o.s = 1 } : POS[shape]
   const ctxShape = { rows: P.rows, ends: P.rows ? P.rows.map(([x0, , words]) => x0 + words.reduce((s, w) => s + w + 0.1, 0) - 0.1) : null }
-  const pal = ramp(color)
+  let pal = ramp(color, light)
   const ctx = cv.getContext('2d')
   let W = 0, H = 0, img, buf, S = 1, cx = 0, cy = 0
   const ox = new Float32Array(N), oy = new Float32Array(N), vx = new Float32Array(N), vy = new Float32Array(N), ph = new Float32Array(N)
@@ -202,5 +210,5 @@ export function runLogo(cv, { shape, color = '#8f6bff', delay = 0, still = false
   }
   if (still) draw(1.6, 0.016); else raf = requestAnimationFrame(frame)
 
-  return { stop() { alive = false; cancelAnimationFrame(raf); ro.disconnect() }, hot(on) { hotOn = on } }
+  return { stop() { alive = false; cancelAnimationFrame(raf); ro.disconnect() }, hot(on) { hotOn = on }, setLight(on) { pal = ramp(color, on); if (still) draw(1.6, 0.016) } }
 }

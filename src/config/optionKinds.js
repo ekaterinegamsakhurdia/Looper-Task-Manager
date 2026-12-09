@@ -5,7 +5,7 @@ export const OPTION_KINDS = [
   { kind: 'priority',        label: 'Priorities',           hint: 'Task priority levels.' },
   { kind: 'department',      label: 'Departments',          hint: 'Used on tasks and employees.' },
   { kind: 'task_type',       label: 'Task types',           hint: 'Video, Reel, Post/Design… The video / post flags decide which headline number a type counts towards in Reports.', flags: ['video', 'post'] },
-  { kind: 'role',            label: 'Team roles',           hint: 'Roles for team members. “Can open Reports” gives that role the Reports page.', flags: ['reports'] },
+  { kind: 'role',            label: 'Team roles',           hint: 'Roles for team members. Only Delivery Managers (and the developer account) can open Reports.' },
   { kind: 'client_status',   label: 'Client statuses',      hint: '' },
   { kind: 'client_tier',     label: 'Client tiers',         hint: '' },
   { kind: 'industry',        label: 'Industries',           hint: '' },

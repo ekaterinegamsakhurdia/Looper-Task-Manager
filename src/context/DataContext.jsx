@@ -272,8 +272,8 @@ export function DataProvider({ children }) {
     try { localStorage.setItem(`${BRAND.slug}:viewing-as`, id || 'none') } catch { /* ignore */ }
   }, [])
 
-  const roleMeta = useMemo(() => optionMeta('role', me?.role)?.meta || {}, [optionMeta, me])
-  const canViewReports = isDeveloper || !!roleMeta.reports
+  // Reports are for the developer account and Delivery Managers only (fixed rule, not a setting).
+  const canViewReports = isDeveloper || (!!sessionEmployee && String(sessionEmployee.role || '').trim().toLowerCase() === 'delivery manager')
 
   // The site always opens on the sign-in page. 'login' = nobody signed in · 'noaccess' = signed in, but not on the team · 'ok'
   // (`require_login` only decides whether the DATABASE also refuses visitors who are not signed in.)

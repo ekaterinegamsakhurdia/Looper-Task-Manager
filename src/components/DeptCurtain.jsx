@@ -2,16 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { runLogo } from '../lib/particleLogo'
 import { fxAllowed } from '../lib/dither'
+import { useTheme } from '../lib/theme'
+import ThemeToggle from './ThemeToggle'
 
 const SHAPE = { design: 'design', production: 'production', dm: 'dm', 'digital marketing': 'dm', copy: 'copy', copywriting: 'copy' }
 const CAPTION = { design: 'Curves, layouts, polish', production: 'Shoots, edits, delivery', dm: 'Targets, budgets, results', copy: 'Words, hooks, final lines' }
 const shapeOf = (name) => SHAPE[String(name).trim().toLowerCase()] || `m:${String(name).trim().charAt(0).toUpperCase() || '·'}`
 const keyOf = (name) => String(name).trim().toLowerCase()
 
-function Card({ dept, index, count, active, pointer, still, onPick, onHot }) {
+function Card({ dept, index, count, active, pointer, still, light, onPick, onHot }) {
   const cv = useRef(null)
+  const lightRef = useRef(light); lightRef.current = light
+  useEffect(() => { cv.current?._logo?.setLight(light) }, [light])   // switching theme recolours in place, no new intro
   useEffect(() => {
-    const logo = runLogo(cv.current, { shape: shapeOf(dept.value), color: dept.color || '#8f6bff', delay: 0.28 + index * 0.09, still, pointer })
+    const logo = runLogo(cv.current, { shape: shapeOf(dept.value), color: dept.color || '#8f6bff', delay: 0.28 + index * 0.09, still, pointer, light: lightRef.current })
     cv.current._logo = logo
     return () => logo.stop()
   }, [dept.value, dept.color, index, still, pointer])
@@ -32,6 +36,7 @@ function Card({ dept, index, count, active, pointer, still, onPick, onHot }) {
 export default function DeptCurtain({ departments, counts, current, onPick, onClose }) {
   const [shown, setShown] = useState(false)
   const [still, setStill] = useState(() => !fxAllowed())
+  const { theme } = useTheme()
   const pointer = useRef(null)
   const closing = useRef(false)
   const sheet = useRef(null)
@@ -71,16 +76,16 @@ export default function DeptCurtain({ departments, counts, current, onPick, onCl
   }
 
   return (
-    <div className={`curtain${shown ? ' shown' : ''}`} role="dialog" aria-modal="true" aria-label="Choose a department board" onKeyDown={onKey}>
+    <div className={`curtain${shown ? ' shown' : ''}`} data-theme={theme} role="dialog" aria-modal="true" aria-label="Choose a department board" onKeyDown={onKey}>
       <div className="curtain-veil" onClick={dismiss} />
       <div className="curtain-sheet" ref={sheet}>
         <header className="curtain-head">
           <h2>Department boards</h2>
-          <button type="button" className="icon-btn" aria-label="Close" onClick={dismiss}><X size={16} /></button>
+          <span className="curtain-tools"><ThemeToggle /><button type="button" className="icon-btn" aria-label="Close" onClick={dismiss}><X size={16} /></button></span>
         </header>
         <div className="curtain-grid" style={{ '--n': departments.length }}>
           {departments.map((d, i) => (
-            <Card key={d.value} dept={d} index={i} count={counts[d.value] || 0} active={current === d.value} pointer={pointer} still={still} onPick={pick} />))}
+            <Card key={d.value} dept={d} index={i} count={counts[d.value] || 0} active={current === d.value} pointer={pointer} still={still} light={theme === 'light'} onPick={pick} />))}
         </div>
       </div>
     </div>
