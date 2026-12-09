@@ -33,6 +33,22 @@ const RAMPS = (() => {
 })()
 const DUSTC = [pack(70, 84, 190), pack(120, 140, 255), pack(190, 210, 255), pack(255, 255, 255)]
 
+// the same loop for a light page: deep indigo shadows, vivid blue / cyan body, pale (never white) highlights
+const RAMPS_L = (() => {
+  const c0 = [52, 30, 170], c1 = [26, 92, 232], c2 = [6, 160, 238], deep = [20, 14, 84], hi = [186, 226, 255]
+  return Array.from({ length: 6 }, (_, g) => {
+    const t = g / 5
+    const base = t < 0.5 ? c0.map((v, i) => mix(v, c1[i], t * 2)) : c1.map((v, i) => mix(v, c2[i], (t - 0.5) * 2))
+    return Uint32Array.from({ length: K }, (_, k) => {
+      const f = k / (K - 1)
+      let c = base.map((v, i) => mix(deep[i], v, Math.min(1, f / 0.62)))
+      if (f > 0.62) c = c.map((v, i) => mix(v, hi[i], ((f - 0.62) / 0.38) * 0.72))
+      return pack(c[0], c[1], c[2])
+    })
+  })
+})()
+const DUSTC_L = [pack(196, 190, 246), pack(150, 150, 240), pack(100, 112, 236), pack(60, 82, 222)]
+
 function buildRibbon(U, V) {
   const N = U * V
   const px = new Float32Array(N), py = new Float32Array(N), pz = new Float32Array(N)
@@ -75,8 +91,9 @@ const LX = -0.5, LY = 0.6, LZ = 0.7, LL = Math.hypot(LX, LY, LZ)
 const L = [LX / LL, LY / LL, LZ / LL]
 const Hh = (() => { const x = L[0], y = L[1], z = L[2] + 1, l = Math.hypot(x, y, z); return [x / l, y / l, z / l] })()
 
-export default function LoopCanvas({ pointer, still, mini = false }) {
+export default function LoopCanvas({ pointer, still, mini = false, light = false }) {
   const host = useRef(null)
+  const lightRef = useRef(light); lightRef.current = light      // read inside the draw loop, so switching theme recolours the loop without rebuilding it
 
   useEffect(() => {
     // full size: one canvas cell = 3 CSS px, ~30,000 particles, 380 dust specks. mini (empty states): 2 px cells, ~6,000 particles, no dust, a tighter cursor radius.
@@ -185,7 +202,7 @@ export default function LoopCanvas({ pointer, still, mini = false }) {
         v = Math.min(1, Math.max(0, v))
         const lv = v * (K - 1), lo = Math.floor(lv), idx = lo + (lv - lo > bayer(sxp, syp) ? 1 : 0)
         const p = syp * W + sxp
-        if (Z > zbuf[p]) { zbuf[p] = Z; buf[p] = RAMPS[R.grp[i]][Math.min(K - 1, idx)] }
+        if (Z > zbuf[p]) { zbuf[p] = Z; buf[p] = (lightRef.current ? RAMPS_L : RAMPS)[R.grp[i]][Math.min(K - 1, idx)] }
       }
 
       // dust: faint dithered specks drifting at different depths; they flee the cursor too
@@ -204,7 +221,7 @@ export default function LoopCanvas({ pointer, still, mini = false }) {
         const lv = (tw * dust.d[i] * 0.8 + moved * 0.6) * 3.2
         const lo = Math.floor(lv), idx = lo + (lv - lo > bayer(sxp, syp) ? 1 : 0)
         const p = syp * W + sxp
-        if (idx > 0 && zbuf[p] < -1e8) buf[p] = DUSTC[Math.min(3, idx - 1)]
+        if (idx > 0 && zbuf[p] < -1e8) buf[p] = (lightRef.current ? DUSTC_L : DUSTC)[Math.min(3, idx - 1)]
       }
       ctx.putImageData(img, 0, 0)
     }

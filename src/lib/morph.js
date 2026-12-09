@@ -36,8 +36,32 @@ export function morph(update, { from, dest, kind = 'page' } = {}) {
     update()
     return
   }
+  transition.ready?.catch(() => {}); transition.updateCallbackDone?.catch(() => {})     // a transition replaced by a newer one is skipped on purpose
   const done = () => { touched.forEach((n) => { if (n.isConnected) n.style.viewTransitionName = '' }); delete root.dataset.vt }
   transition.finished.then(done, done)
+}
+
+/**
+ * Switching view (Table / Board / a saved view): everything around the content stays put and the new view comes up from the bottom of the screen
+ * behind a diagonal edge until it fills the whole content area. Only the element marked `.view-area` takes part.
+ */
+export function wipe(update) {
+  const area = document.querySelector('.view-area')
+  if (!canMorph() || !area) return morph(update)
+  const root = document.documentElement
+  const NAME_ = 'view-area'
+  root.dataset.vt = 'wipe'
+  area.style.viewTransitionName = NAME_
+  const clear = () => { document.querySelectorAll('.view-area').forEach((n) => { n.style.viewTransitionName = '' }); delete root.dataset.vt }
+  let transition
+  try {
+    transition = document.startViewTransition(() => {
+      flushSync(update)
+      const now = document.querySelector('.view-area'); if (now) now.style.viewTransitionName = NAME_
+    })
+  } catch { clear(); update(); return }
+  transition.ready?.catch(() => {}); transition.updateCallbackDone?.catch(() => {})
+  transition.finished.then(clear, clear)
 }
 
 /** Remember where the last click happened so modals can grow out of it (used by <Modal>). */

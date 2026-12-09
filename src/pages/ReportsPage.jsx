@@ -151,7 +151,7 @@ export default function ReportsPage() {
       <div className="page-header dithered">
         <DitherBackdrop />
         <div>
-          <div className="page-title">Reports</div>
+          <h1 className="page-title">Reports</h1>
           <div className="page-subtitle">What was delivered and how often it bounced · {periodLabel(period)}</div>
         </div>
         <div className="row-gap">

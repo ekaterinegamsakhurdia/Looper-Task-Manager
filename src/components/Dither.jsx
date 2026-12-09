@@ -50,16 +50,16 @@ export function PageHeader({ title, subtitle, tone = 'violet', children }) {
   return (
     <div className="page-header dithered" data-tone={tone}>
       <DitherBackdrop tone={tone} />
-      <div><div className="page-title">{title}</div><div className="page-subtitle">{subtitle}</div></div>
+      <div><h1 className="page-title">{title}</h1><div className="page-subtitle">{subtitle}</div></div>
       {children}
     </div>
   )
 }
 
 /** Two static dithered glows (violet top-left, blue bottom-right) for the sign-in scene. */
-export function SceneGlow() {
-  const a = useCanvasDraw((cv) => drawGradient(cv, { colors: ['#33279a', '#241c70', '#150f45', '#0a0824'], px: 4, from: [0.02, 0.02], reach: 0.8, alpha: 0.5 }))
-  const b = useCanvasDraw((cv) => drawGradient(cv, { colors: ['#163a94', '#0f2a6c', '#0a1c48', '#060f28'], px: 4, from: [1, 1], reach: 0.8, alpha: 0.45 }))
+export function SceneGlow({ light = false }) {
+  const a = useCanvasDraw((cv) => drawGradient(cv, { colors: light ? ['#b9afff', '#cfc8ff', '#e3deff', '#f1eeff'] : ['#33279a', '#241c70', '#150f45', '#0a0824'], px: 4, from: [0.02, 0.02], reach: 0.8, alpha: light ? 0.7 : 0.5 }), [light])
+  const b = useCanvasDraw((cv) => drawGradient(cv, { colors: light ? ['#a7c2ff', '#c3d6ff', '#dbe6ff', '#edf3ff'] : ['#163a94', '#0f2a6c', '#0a1c48', '#060f28'], px: 4, from: [1, 1], reach: 0.8, alpha: light ? 0.65 : 0.45 }), [light])
   return <><canvas ref={a} className="as-layer as-dither d1" aria-hidden="true" /><canvas ref={b} className="as-layer as-dither d2" aria-hidden="true" /></>
 }
 

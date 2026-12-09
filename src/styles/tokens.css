@@ -80,7 +80,7 @@
 
   --page: #F3F5FA; --surface: #FFFFFF; --surface2: #F6F8FC; --surface3: #ECEFF6;
   --border: #E2E7F0; --border2: #CBD3E1;
-  --text: #0E1629; --text-2: #2F3C54; --muted: #4F5E78; --dim: #5E6D85;
+  --text: #0E1629; --text-2: #2F3C54; --muted: #4F5E78; --dim: #56657E;
 
   --violet: #7C5CFC; --violet-hover: #6B4EE6; --violet-soft: rgba(124, 92, 252, .12);
   --accent-fill: color-mix(in srgb, var(--violet) 90%, black);

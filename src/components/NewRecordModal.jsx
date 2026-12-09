@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { X } from 'lucide-react'
 import { useData } from '../context/DataContext'
 import { ENTITIES } from '../lib/properties'
 import { addDays } from '../lib/filters'
 import { assignmentNote } from '../lib/assign'
 import { PropertyInput } from './Property'
-import { Modal } from './ui'
 
 const FIELDS = {
   tasks: ['client_id', 'task_type', 'department', 'priority', 'stage', 'assigned_to', 'internal_deadline', 'deadline', 'description'],
@@ -28,6 +28,11 @@ export default function NewRecordModal({ entity, preset = {}, onClose, onCreated
     ...preset,
   }))
   const [saving, setSaving] = useState(false)
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape' && !document.querySelector('.pop')) onClose() }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [onClose])
   const fields = FIELDS[entity].map((k) => list.find((p) => p.key === k)).filter(Boolean)
   const required = REQUIRED[entity] || []
   const set = (key, v) => setValues((s) => {
@@ -55,25 +60,31 @@ export default function NewRecordModal({ entity, preset = {}, onClose, onCreated
   }
 
   return (
-    <Modal title={`New ${def.singular}`} onClose={onClose} width={entity === 'tasks' ? 520 : 480}>
-      <div className="prop-list">
-        <div className="prop-line">
-          <label>{titleProp.label}</label>
-          <div className="prop-control">
-            <input className="form-input slim" autoFocus value={values[titleProp.key]} onChange={(e) => set(titleProp.key, e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && create()} placeholder="Name…" />
-          </div>
-        </div>
-        {fields.map((p) => (
-          <div className="prop-line" key={p.key}>
-            <label>{p.label}{required.includes(p.key) && ' *'}</label>
-            <div className="prop-control"><PropertyInput prop={p} row={values} onChange={(v) => set(p.key, v)} /></div>
-          </div>))}
+    <aside className="create-pane" role="dialog" aria-label={`New ${def.singular}`}>
+      <div className="drawer-head">
+        <strong className="pane-title">New {def.singular}</strong>
+        <button className="icon-btn" aria-label="Close" onClick={onClose}><X size={18} /></button>
       </div>
-      <div className="modal-actions">
+      <div className="drawer-body">
+        <div className="prop-list">
+          <div className="prop-line">
+            <label>{titleProp.label}</label>
+            <div className="prop-control">
+              <input className="form-input slim" autoFocus value={values[titleProp.key]} onChange={(e) => set(titleProp.key, e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && create()} placeholder="Name…" />
+            </div>
+          </div>
+          {fields.map((p) => (
+            <div className="prop-line" key={p.key}>
+              <label>{p.label}{required.includes(p.key) && ' *'}</label>
+              <div className="prop-control"><PropertyInput prop={p} row={values} onChange={(v) => set(p.key, v)} /></div>
+            </div>))}
+        </div>
+      </div>
+      <div className="pane-foot modal-actions">
         <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
         <button className="btn btn-primary" disabled={saving} onClick={create}>Create</button>
       </div>
-    </Modal>
+    </aside>
   )
 }

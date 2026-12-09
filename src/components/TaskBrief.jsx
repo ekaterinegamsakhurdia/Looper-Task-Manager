@@ -23,7 +23,7 @@ export default function TaskBrief({ row, onClose, canEscape = true }) {
   useEffect(() => { setTitle(row.title || '') }, [row.id, row.title])
   useEffect(() => {
     if (!canEscape) return undefined
-    const k = (e) => { if (e.key === 'Escape' && !document.querySelector('.modal')) onClose() }
+    const k = (e) => { if (e.key === 'Escape' && !document.querySelector('.modal, .create-pane')) onClose() }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [onClose, canEscape])

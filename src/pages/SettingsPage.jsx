@@ -169,7 +169,7 @@ function PropertiesTab() {
   return (
     <div className="settings-panel wide">
       <div className="seg">{Object.entries(ENTITIES).map(([k, d]) => (
-        <button key={k} className={entity === k ? 'on' : ''} onClick={() => setEntity(k)}>{d.label}</button>))}</div>
+        <button key={k} className={entity === k ? 'on' : ''} aria-pressed={entity === k} onClick={() => setEntity(k)}>{d.label}</button>))}</div>
 
       <h3>Custom properties</h3>
       <p className="muted-note">Extra fields on every {ENTITIES[entity].singular}. They show up in the drawer, in filters, sorting, grouping and in each view's Properties menu.</p>
@@ -545,9 +545,9 @@ export default function SettingsPage({ onSignIn }) {
   return (
     <div className="settings">
       <PageHeader title="Customize" tone="blue" subtitle="Everything here changes the app for everyone, instantly." />
-      <div className="tab-bar">
+      <div className="tab-bar" role="tablist" aria-label="Customize sections">
         {[['options', 'Options & colours'], ['team', 'Team'], ['properties', 'Properties'], ['workspace', 'Workspace'], ['style', 'Style guide']].map(([k, l]) => (
-          <button key={k} className={`tab-btn${tab === k ? ' active' : ''}`} onClick={() => morph(() => setTab(k))}>{l}</button>))}
+          <button key={k} role="tab" aria-selected={tab === k} className={`tab-btn${tab === k ? ' active' : ''}`} onClick={() => morph(() => setTab(k))}>{l}</button>))}
       </div>
       {tab === 'options' && <OptionsTab />}
       {tab === 'team' && <TeamTab />}

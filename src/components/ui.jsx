@@ -1,9 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown, GripVertical, X } from 'lucide-react'
 import { badgeStyle, PALETTE } from '../lib/color'
 import { lastPointer } from '../lib/morph'
-import { useOpenFx } from './OpenFx'
 
 /** Floating panel anchored to its trigger; rendered in a portal so tables never clip it. */
 export function Popover({ trigger, children, align = 'left', width = 280 }) {
@@ -63,7 +62,7 @@ export const initials = (name) => (name ? name.split(/\s+/).map((w) => w[0]).joi
 export function Avatar({ name, size = 20 }) {
   return (
     <span className="avatar" title={name}
-      style={{ width: size, height: size, fontSize: size * 0.42, background: `hsl(${hue(name)} 45% 38%)` }}>
+      style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.42)), background: `hsl(${hue(name)} 45% 32%)` }}>
       {initials(name)}
     </span>
   )
@@ -192,23 +191,41 @@ export function ColorSwatchPicker({ value, onChange }) {
 
 export function Modal({ title, onClose, children, width = 440 }) {
   const box = useRef(null)
-  useOpenFx(box)                                // the particle loop assembles over it, then the dialog dithers in
   useLayoutEffect(() => {                       // every dialog grows out of the place that was clicked
     const m = box.current
     if (!m) return
     const r = m.getBoundingClientRect(), { x, y } = lastPointer()
     m.style.transformOrigin = `${Math.min(Math.max(x - r.left, 0), r.width)}px ${Math.min(Math.max(y - r.top, 0), r.height)}px`
-    if (!document.documentElement.dataset.vt && !m.__open) m.classList.add('pop')     // a morph already animates it
+    if (!document.documentElement.dataset.vt) m.classList.add('pop')     // a short fade and rise (CSS)
+  }, [])
+  const titleId = useId()
+  useEffect(() => {                             // focus moves into the dialog and comes back to where it was; Tab stays inside it
+    const m = box.current, back = document.activeElement
+    if (m && !m.contains(document.activeElement)) m.focus({ preventScroll: true })
+    return () => { try { if (back && back.isConnected) back.focus({ preventScroll: true }) } catch { /* ignore */ } }
   }, [])
   useEffect(() => {
-    const k = (e) => { if (e.key === 'Escape') onClose() }
+    const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type=hidden]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+    const k = (e) => {
+      if (e.key === 'Escape') return onClose()
+      const m = box.current
+      if (e.key !== 'Tab' || !m) return undefined
+      const a = document.activeElement
+      if (a && a !== document.body && !m.contains(a)) return undefined      // a menu opened from the dialog keeps its own Tab order
+      const items = [...m.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null)
+      if (!items.length) { e.preventDefault(); return undefined }
+      const first = items[0], last = items[items.length - 1]
+      if (e.shiftKey && (a === first || a === m)) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus() }
+      return undefined
+    }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [onClose])
   return createPortal(
     <div className="modal-overlay" onMouseDown={onClose}>
-      <div className="modal" ref={box} style={{ width }} onMouseDown={(e) => e.stopPropagation()}>
-        <div className="modal-head"><strong>{title}</strong><button className="icon-btn" onClick={onClose}><X size={16} /></button></div>
+      <div className="modal" ref={box} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={{ width }} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="modal-head"><strong id={titleId}>{title}</strong><button className="icon-btn" aria-label="Close" onClick={onClose}><X size={16} /></button></div>
         <div className="modal-body">{children}</div>
       </div>
     </div>, document.body)

@@ -94,7 +94,7 @@ function ViewTab({ view, active, onSelect, canEdit, index, count, actions }) {
   const [name, setName] = useState(view.name)
   return (
     <div className={`vtab${active ? ' active' : ''}`}>
-      <button className="vtab-btn" onClick={() => onSelect(view.id)}>
+      <button className="vtab-btn" aria-current={active ? 'true' : undefined} onClick={() => onSelect(view.id)}>
         {view.config?.layout === 'board' ? <LayoutGrid size={13} /> : <Table2 size={13} />}{view.name}
       </button>
       {active && canEdit && (
@@ -129,7 +129,7 @@ export default function ViewBar({
 
   return (
     <div className="viewbar">
-      <div className="vtabs">
+      <div className="vtabs" role="group" aria-label="Views">
         {views.map((v, i) => (
           <ViewTab key={v.id} view={v} index={i} count={views.length} active={v.id === activeId} onSelect={onSelect}
             canEdit={isDeveloper} actions={viewActions} />))}
@@ -148,8 +148,8 @@ export default function ViewBar({
 
       <div className="toolbar">
         <div className="seg">
-          <button className={!boardColumns ? 'on' : ''} onClick={() => setConfig({ layout: 'table' })}><Table2 size={13} /> Table</button>
-          <button className={boardColumns ? 'on' : ''} onClick={() => setConfig({
+          <button className={!boardColumns ? 'on' : ''} aria-pressed={!boardColumns} onClick={() => setConfig({ layout: 'table' })}><Table2 size={13} /> Table</button>
+          <button className={boardColumns ? 'on' : ''} aria-pressed={!!boardColumns} onClick={() => setConfig({
             layout: 'board',
             groupBy: props.some((p) => p.key === config.groupBy && BOARDABLE(p)) ? config.groupBy : (props.find((p) => p.kind && BOARDABLE(p))?.key || null),
           })}><LayoutGrid size={13} /> Board</button>

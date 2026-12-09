@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useData } from '../context/DataContext'
 import { BRAND } from '../config/brand'
 import { ENTITIES, defaultColumns, setPatch } from '../lib/properties'
@@ -6,14 +6,10 @@ import { applyView, groupRows } from '../lib/filters'
 import ViewBar from '../components/ViewBar'
 import DataTable from '../components/DataTable'
 import KanbanBoard from '../components/KanbanBoard'
-import RecordDrawer from '../components/RecordDrawer'
-import TaskBrief from '../components/TaskBrief'
-import { morph, clicked } from '../lib/morph'
+import DbPanels from '../components/DbPanels'
+import { morph, wipe } from '../lib/morph'
 import { assignmentNote } from '../lib/assign'
-import NewRecordModal from '../components/NewRecordModal'
 import { PageHeader } from '../components/Dither'
-import { OpenAside } from '../components/OpenFx'
-import { fxAllowed } from '../lib/dither'
 
 /** Each page's header band has its own tint (the sign-in violet and blue, plus teal and pink). */
 const PAGE_TONE = { tasks: 'violet', clients: 'blue', campaigns: 'teal' }
@@ -56,25 +52,15 @@ export default function DatabasePage({ entity, scope = null }) {
   const [draft, setDraft] = useState(saved)
   useEffect(() => { setDraft(saved) }, [active?.id, savedJson])
   const setConfig = useCallback((patch) => setDraft((d) => ({ ...d, ...patch })), [])
+  const viewConfig = useCallback((patch) => ('layout' in patch && patch.layout !== draft.layout ? wipe(() => setConfig(patch)) : setConfig(patch)), [draft.layout, setConfig])   // Table ⇄ Board wipes too
   const dirty = JSON.stringify(draft) !== savedJson
 
   const [search, setSearch] = useState('')
-  const [openId, setOpenId] = useState(null)
-  const [creating, setCreating] = useState(null)   // null | { preset }
+  const panels = useRef(null)                // the half-page panels (DbPanels) own their state, so opening one never re-renders the board
+  const openRecord = useCallback((id) => panels.current?.open(id), [])
+  const openCreate = useCallback((preset) => panels.current?.create(preset), [])
 
-  const selectView = (id) => morph(() => { setActiveId(id); setSearch(''); try { localStorage.setItem(lsKey, id) } catch { /* ignore */ } })
-
-  // ── Opening and closing a record morphs between the card / row and the panel ──
-  const panelSel = entity === 'tasks' ? '.brief-pane' : '.drawer'
-  const openRecord = (id) => {
-    if (openId && openId !== id) return morph(() => setOpenId(id), { kind: 'swap' })
-    if (fxAllowed()) return setOpenId(id)        // the particle loop opens it (OpenFx); the morph is the fallback
-    morph(() => setOpenId(id), { from: document.querySelector(`[data-row-id="${id}"]`), dest: panelSel })
-  }
-  const closeRecord = () => { const id = openId; morph(() => setOpenId(null), { from: panelSel, dest: `[data-row-id="${id}"]` }) }
-  const openCreate = (preset) => fxAllowed() ? setCreating({ preset }) : morph(() => setCreating({ preset }), { from: clicked('button') || '[data-morph="new"]', dest: '.modal' })
-  const closeCreate = () => morph(() => setCreating(null), { from: '.modal', dest: '[data-morph="new"]' })
-  const afterCreate = (r) => fxAllowed() ? (setCreating(null), setOpenId(r.id)) : morph(() => { setCreating(null); setOpenId(r.id) }, { from: '.modal', dest: panelSel })
+  const selectView = (id) => wipe(() => { setActiveId(id); setSearch(''); try { localStorage.setItem(lsKey, id) } catch { /* ignore */ } })
 
   const ctx = useMemo(() => ({ propMap, meId, today, optionsFor, labelFor }), [propMap, meId, today, optionsFor, labelFor])
   const filtered = useMemo(() => applyView(rowsRaw, draft, ctx, search), [rowsRaw, draft, ctx, search])
@@ -152,19 +138,16 @@ export default function DatabasePage({ entity, scope = null }) {
   }
   const onSave = async () => { if (active) { const { error } = await updateRow('saved_views', active.id, { config: draft }); if (!error) notify('View saved') } }
 
-  const openRow = openId ? rowsRaw.find((r) => r.id === openId) : null
   const needsMe = !meId && JSON.stringify(draft.filter).includes('__me__')
 
   return (
-    <div className={`db-split${openRow && entity === 'tasks' ? ' has-pane' : ''}`}>
-    {openRow && entity === 'tasks' && (
-      <OpenAside className="brief-pane" aria-label="Task brief"><TaskBrief key={openRow.id} row={openRow} onClose={closeRecord} /></OpenAside>)}
+    <div className="db-split has-pane">
     <div className="db-page">
       <PageHeader title={scope ? `${scope.value} board` : def.label} tone={PAGE_TONE[entity] || 'violet'}
         subtitle={<>{rowsRaw.length} {def.singular}{rowsRaw.length === 1 ? '' : 's'}{scope && ` · every ${def.singular} of the ${scope.value} department`}
           {entity === 'campaigns' && ' · one row per running ad campaign — update Last Reported every time a report is sent'}</>} />
 
-      <ViewBar entity={entity} views={views} activeId={active?.id} onSelect={selectView} config={draft} setConfig={setConfig}
+      <ViewBar entity={entity} views={views} activeId={active?.id} onSelect={selectView} config={draft} setConfig={viewConfig}
         dirty={dirty && !!active} props={props} groups={groups} search={search} setSearch={setSearch}
         isDeveloper={isDeveloper} onSave={onSave} onReset={() => setDraft(saved)} onCreateView={onCreateView}
         viewActions={viewActions} onNew={() => openCreate(presetBase)} newLabel={`New ${def.singular}`} />
@@ -172,6 +155,7 @@ export default function DatabasePage({ entity, scope = null }) {
       {needsMe && (
         <div className="notice">This view filters by “Me”. Pick who you are under <strong>Viewing as</strong> (bottom of the sidebar) to see your items.</div>)}
 
+      <div className="view-area">
       {board ? (
         <KanbanBoard groups={visibleGroups} titleProp={titleProp} cardProps={cardProps} onOpen={(r) => openRecord(r.id)}
           onMove={onMove} canReorder={canReorder} onReorder={reorderColumns}
@@ -182,10 +166,9 @@ export default function DatabasePage({ entity, scope = null }) {
           groups={groupProp ? visibleGroups : null} onSortChange={(sort) => setConfig({ sort })}
           onOpen={(r) => openRecord(r.id)} onCellChange={onCellChange} />
       )}
-
-      {openRow && entity !== 'tasks' && <RecordDrawer entity={entity} row={openRow} onClose={closeRecord} />}
-      {creating && <NewRecordModal entity={entity} preset={creating.preset} onClose={closeCreate} onCreated={afterCreate} />}
+      </div>
     </div>
+    <DbPanels ref={panels} entity={entity} rows={rowsRaw} />
     </div>
   )
 }

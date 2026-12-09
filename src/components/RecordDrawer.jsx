@@ -7,10 +7,9 @@ import { ConfirmButton } from './ui'
 import TaskExtras from './TaskExtras'
 import { CampaignTasks, ClientTasks } from './LinkedTasks'
 import TaskBrief from './TaskBrief'
-import { OpenAside } from './OpenFx'
 
 /** Side panel showing every property of a record, editable in place (Notion's "open page"). */
-export default function RecordDrawer({ entity, row, onClose }) {
+export default function RecordDrawer({ entity, row, onClose, inline = false }) {
   const { props, rows, updateRow, deleteRow, isDeveloper, notify } = useData()
   const [nestedId, setNestedId] = useState(null)       // a task opened from inside a client / campaign
   const def = ENTITIES[entity]
@@ -39,12 +38,13 @@ export default function RecordDrawer({ entity, row, onClose }) {
   if (entity === 'tasks') {      // a task opened from inside a client / campaign
     return (
       <div className="drawer-overlay" onClick={onClose}>
-        <OpenAside className="drawer wide" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Task brief"><TaskBrief row={row} onClose={onClose} /></OpenAside>
+        <aside className="drawer wide" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Task brief"><TaskBrief row={row} onClose={onClose} /></aside>
       </div>)
   }
-  return (
-    <div className="drawer-overlay" onClick={onClose}>
-      <OpenAside className="drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`${def.singular} details`}>
+  const nested = nestedId && rows.tasks.find((t) => t.id === nestedId) &&
+    <RecordDrawer entity="tasks" row={rows.tasks.find((t) => t.id === nestedId)} onClose={() => setNestedId(null)} />
+  const panel = (
+      <aside className={`drawer${inline ? ' record-pane' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`${def.singular} details`}>
         <div className="drawer-head">
           <input className="drawer-title" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={commitTitle}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} aria-label="Title" />
@@ -66,9 +66,7 @@ export default function RecordDrawer({ entity, row, onClose }) {
               <ConfirmButton label={`Delete ${def.singular}`} icon={<Trash2 size={13} />} onConfirm={remove} />
             </div>)}
         </div>
-      </OpenAside>
-      {nestedId && rows.tasks.find((t) => t.id === nestedId) &&
-        <RecordDrawer entity="tasks" row={rows.tasks.find((t) => t.id === nestedId)} onClose={() => setNestedId(null)} />}
-    </div>
-  )
+      </aside>)
+  if (inline) return <>{panel}{nested}</>
+  return <div className="drawer-overlay" onClick={onClose}>{panel}{nested}</div>
 }
